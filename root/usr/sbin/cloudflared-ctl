@@ -402,6 +402,9 @@ cmd_log() {
 
 cmd_cron_setup() {
 	_cron=/etc/crontabs/root
+	if [ "$(uci_val update auto_update 0)" != 1 ] && ! grep -qF '/usr/sbin/cloudflared-update' "$_cron" 2>/dev/null; then
+		return 0
+	fi
 	mkdir -p /etc/crontabs
 	[ -f "$_cron" ] || : > "$_cron"
 	grep -vF '/usr/sbin/cloudflared-update' "$_cron" > "$_cron.tmp" || true

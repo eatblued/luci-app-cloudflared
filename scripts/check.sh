@@ -11,6 +11,7 @@ fail=0
 
 printf '==> POSIX shell syntax (sh -n)\n'
 for f in \
+	tk/boot tk/setup tk/restore \
 	root/etc/init.d/cloudflared \
 	root/etc/uci-defaults/90-cloudflared \
 	root/etc/cloudflared/post-upgrade.sh \

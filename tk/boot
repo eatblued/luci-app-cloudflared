@@ -1,0 +1,8 @@
+boot() {
+	[ -f /etc/cloudflared/config.yml ] || /usr/sbin/cloudflared-setup --boot
+	if [ ! -x "$PROG" ] && [ "$(uci_val main enabled 0)" = 1 ]; then
+		/usr/sbin/cloudflared-restore
+		return
+	fi
+	start
+}

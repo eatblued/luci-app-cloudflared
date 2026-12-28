@@ -1,3 +1,23 @@
+# luci-app-cloudflared-tk
+
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r1)
+
+基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
+
+下载 APK 和 SHA256SUMS 到同一目录后执行
+
+```sh
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r1.apk
+```
+
+默认关闭隧道和自动更新。首次使用请在 LuCI 的 Cloudflared 升级页面下载核心，再配置隧道。APK 不含核心或个人配置。升级备份使用 keep.d，无需改写 rc.local 或 sysupgrade.conf。已启用的隧道在开机缺少核心时会尝试恢复下载。
+
+通过 Shell、JS、JSON 检查和 APK 完整性校验。使用 apk-tools 3.0.5 在隔离目录跳过脚本安装，含依赖共 31 包，文件审计零差异，卸载后未发现同名文件。未测试实机启动或隧道连接。
+
+在已配置 feeds 的 OpenWrt 25.12.7 SDK 中，把仓库放在 `package/luci-app-cloudflared-tk`，选中该包后执行 `make package/luci-app-cloudflared-tk/compile V=s`。以下保留上游文档，其中 IPK 安装及升级恢复说明仅适用于上游版本。
+
+---
+
 # luci-app-cloudflared
 
 **简体中文** | [English](README.md)

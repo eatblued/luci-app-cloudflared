@@ -1,8 +1,8 @@
-# luci-app-cloudflared - OpenWrt package definition
+# luci-app-cloudflared-tk - OpenWrt package definition
 #
 # This Makefile works standalone: drop this repository into
-# <openwrt-buildroot>/package/luci-app-cloudflared and select
-# "LuCI -> 3. Applications -> luci-app-cloudflared" in menuconfig.
+# <openwrt-buildroot>/package/luci-app-cloudflared-tk and select
+# "LuCI -> 3. Applications -> luci-app-cloudflared-tk" in menuconfig.
 # The SDK package is architecture independent (scripts + LuCI JavaScript only).
 #
 # The generic package does NOT ship the cloudflared binary: it is downloaded
@@ -13,7 +13,7 @@
 
 include $(TOPDIR)/rules.mk
 
-PKG_NAME:=luci-app-cloudflared
+PKG_NAME:=luci-app-cloudflared-tk
 PKG_VERSION:=1.1.0
 PKG_RELEASE:=1
 PKGARCH:=all
@@ -40,8 +40,6 @@ endef
 
 define Package/$(PKG_NAME)/conffiles
 /etc/config/cloudflared
-/etc/cloudflared/tunnel-token
-/etc/cloudflared/config.yml
 endef
 
 # No compilation needed, everything is plain shell / JavaScript / JSON.
@@ -52,7 +50,7 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_DIR) \
 		$(1)/etc/config \
 		$(1)/etc/init.d \
-		$(1)/etc/uci-defaults \
+		$(1)/lib/upgrade/keep.d \
 		$(1)/etc/cloudflared \
 		$(1)/usr/sbin \
 		$(1)/usr/share/luci/menu.d \
@@ -61,38 +59,41 @@ define Package/$(PKG_NAME)/install
 
 	$(INSTALL_CONF) ./root/etc/config/cloudflared $(1)/etc/config/cloudflared
 	$(INSTALL_BIN)  ./root/etc/init.d/cloudflared $(1)/etc/init.d/cloudflared
-	$(INSTALL_BIN)  ./root/etc/uci-defaults/90-cloudflared $(1)/etc/uci-defaults/90-cloudflared
+	cat ./tk/boot >> $(1)/etc/init.d/cloudflared
+	$(INSTALL_BIN)  ./tk/setup $(1)/usr/sbin/cloudflared-setup
+	$(INSTALL_BIN) ./tk/restore $(1)/usr/sbin/cloudflared-restore
+	chmod 0700 $(1)/etc/cloudflared
+	printf "%s\n" /etc/cloudflared/tunnel-token /etc/cloudflared/config.yml > $(1)/lib/upgrade/keep.d/$(PKG_NAME)
 	$(INSTALL_DATA) ./root/etc/cloudflared/config.yml.example $(1)/etc/cloudflared/config.yml.example
-	$(INSTALL_BIN)  ./root/etc/cloudflared/post-upgrade.sh $(1)/etc/cloudflared/post-upgrade.sh
 
 	$(INSTALL_BIN)  ./root/usr/sbin/cloudflared-ctl $(1)/usr/sbin/cloudflared-ctl
 	$(INSTALL_BIN)  ./root/usr/sbin/cloudflared-update $(1)/usr/sbin/cloudflared-update
 
-	$(INSTALL_DATA) ./root/usr/share/luci/menu.d/luci-app-cloudflared.json $(1)/usr/share/luci/menu.d/
-	$(INSTALL_DATA) ./root/usr/share/rpcd/acl.d/luci-app-cloudflared.json $(1)/usr/share/rpcd/acl.d/
+	$(INSTALL_DATA) ./root/usr/share/luci/menu.d/luci-app-cloudflared.json $(1)/usr/share/luci/menu.d/$(PKG_NAME).json
+	$(INSTALL_DATA) ./root/usr/share/rpcd/acl.d/luci-app-cloudflared.json $(1)/usr/share/rpcd/acl.d/$(PKG_NAME).json
+	$(SED) 's/luci-app-cloudflared/$(PKG_NAME)/g' \
+		$(1)/usr/share/luci/menu.d/$(PKG_NAME).json \
+		$(1)/usr/share/rpcd/acl.d/$(PKG_NAME).json \
+		$(1)/etc/config/cloudflared $(1)/usr/sbin/cloudflared-ctl
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/cloudflared/*.js $(1)/www/luci-static/resources/view/cloudflared/
 endef
 
 define Package/$(PKG_NAME)/postinst
 #!/bin/sh
-# uci-defaults only runs at the next boot when installing with opkg/apk,
-# so apply the same setup right away.
 if [ -z "$${IPKG_INSTROOT:-}" ]; then
-	[ -x /etc/uci-defaults/90-cloudflared ] && /etc/uci-defaults/90-cloudflared
-	rm -f /etc/uci-defaults/90-cloudflared
-	/etc/init.d/rpcd restart >/dev/null 2>&1 || true
-	/etc/init.d/cloudflared enable >/dev/null 2>&1 || true
+	/usr/sbin/cloudflared-setup
 fi
 exit 0
 endef
 
 define Package/$(PKG_NAME)/prerm
 #!/bin/sh
-# Keep the UCI config, token and config.yml: they are conffiles.
+# Keep the UCI config, token and config.yml: leave user data alone.
 # Only remove our own cron line and stop the service.
 if [ -z "$${IPKG_INSTROOT:-}" ]; then
 	/etc/init.d/cloudflared stop >/dev/null 2>&1 || true
-	if [ -f /etc/crontabs/root ]; then
+	if grep -qF '/usr/sbin/cloudflared-update' /etc/crontabs/root 2>/dev/null; then
+		umask 077
 		grep -vF '/usr/sbin/cloudflared-update' /etc/crontabs/root > /etc/crontabs/root.tmp || true
 		mv /etc/crontabs/root.tmp /etc/crontabs/root
 		/etc/init.d/cron reload >/dev/null 2>&1 || true
