@@ -1,6 +1,6 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r1) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r2) · [安装说明](README.zh-CN.md)
 
 The TK APK uses the LuCI updater to install the core. The upstream IPK instructions below apply to the original project.
 

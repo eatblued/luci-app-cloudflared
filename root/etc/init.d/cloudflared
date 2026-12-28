@@ -68,11 +68,29 @@ start_service() {
 		chmod 600 "$_config"
 	fi
 
+	_edge=$(uci_val main edge_ip_version auto)
+	_ha=$(uci_val main ha_connections 4)
+	case "$_edge" in
+		auto|4|6) ;;
+		*) logger -t cloudflared -p user.err 'invalid edge_ip_version'; return 1 ;;
+	esac
+	case "$_ha" in
+		''|0*|*[!0-9]*) logger -t cloudflared -p user.err 'invalid ha_connections'; return 1 ;;
+	esac
+
 	set -- "$PROG" tunnel --no-autoupdate
+	set -- "$@" --edge-ip-version "$_edge" --ha-connections "$_ha"
 	[ -n "$_protocol" ] && [ "$_protocol" != 'auto' ] && set -- "$@" --protocol "$_protocol"
 	[ -n "$_loglevel" ] && set -- "$@" --loglevel "$_loglevel"
 	[ -n "$_metrics" ] && set -- "$@" --metrics "$_metrics"
 	[ "$_mode" = 'config' ] && set -- "$@" --config "$_config"
+	# extra_args is intentionally split on whitespace with globbing disabled.
+	if [ -n "$_extra" ]; then
+		set -f
+		for _a in $_extra; do set -- "$@" "$_a"; done
+		set +f
+	fi
+
 	set -- "$@" run
 
 	if [ "$_mode" = 'token' ]; then
@@ -86,13 +104,6 @@ start_service() {
 			logger -t cloudflared -p user.warn 'cloudflared < 2025.4.0: falling back to --token (secret visible in ps), please upgrade'
 			set -- "$@" --token "$(cat "$TOKEN_FILE")"
 		fi
-	fi
-
-	# extra_args is intentionally split on whitespace with globbing disabled.
-	if [ -n "$_extra" ]; then
-		set -f
-		for _a in $_extra; do set -- "$@" "$_a"; done
-		set +f
 	fi
 
 	procd_open_instance

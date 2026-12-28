@@ -1,14 +1,16 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r1)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r2)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r1.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r2.apk
 ```
+
+r2 新增 IP 版本（自动、IPv4、IPv6）和隧道连接数（默认 4）。旧配置无需迁移。附加启动参数会传给 `tunnel`，例如 `--retries 5`。请将已有的 IP 版本和连接数参数移到对应选项，避免重复。
 
 默认关闭隧道和自动更新。首次使用请在 LuCI 的 Cloudflared 升级页面下载核心，再配置隧道。APK 不含核心或个人配置。升级备份使用 keep.d，无需改写 rc.local 或 sysupgrade.conf。已启用的隧道在开机缺少核心时会尝试恢复下载。
 

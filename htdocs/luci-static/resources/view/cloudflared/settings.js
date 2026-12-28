@@ -38,11 +38,28 @@ return view.extend({
 		o.value('token', _('Token（远程管理）'));
 		o.value('config', _('config.yml（本地管理）'));
 
+		o = s.option(form.ListValue, 'edge_ip_version', _('IP 版本'),
+			_('选择连接 Cloudflare 边缘节点使用的 IP 版本。'));
+		o.value('auto', _('自动'));
+		o.value('4', 'IPv4');
+		o.value('6', 'IPv6');
+		o.default = 'auto';
+		o.rmempty = false;
+
 		o = s.option(form.ListValue, 'protocol', _('传输协议'),
 			_('auto 由 cloudflared 自动选择；网络对 UDP 限制较严时可强制 http2。'));
 		o.value('auto', 'auto');
 		o.value('quic', 'quic');
 		o.value('http2', 'http2');
+
+		o = s.option(form.Value, 'ha_connections', _('隧道连接数'),
+			_('连接到 Cloudflare 边缘节点的并行连接数，默认为 4。'));
+		o.default = '4';
+		o.rmempty = false;
+		o.validate = function(section_id, value) {
+			return /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(Number(value)) ||
+				_('请输入不带前导零的正整数。');
+		};
 
 		o = s.option(form.ListValue, 'loglevel', _('日志级别'));
 		o.value('debug', 'debug');
@@ -60,7 +77,7 @@ return view.extend({
 			_('启动时设置 net.core.rmem_max=2500000，对 QUIC 隧道有帮助。'));
 
 		o = s.option(form.Value, 'extra_args', _('附加启动参数'),
-			_('按空格分隔附加到命令行末尾，例如：--edge-ip-version 4。不支持引号与通配符。'));
+			_('在 tunnel 与 run 之间添加参数，例如 --retries 5。按空格分隔，不支持引号与通配符。请勿重复填写上方已有的选项。'));
 		o.rmempty = true;
 
 		o = s.option(form.Value, 'config_file', _('本地配置文件路径'));
