@@ -38,27 +38,11 @@ return baseclass.extend({
 	},
 
 	service: function(action) {
-		return L.resolveDefault(
-			fs.exec_direct('/etc/init.d/cloudflared', [action], 'text', false, true),
-			''
-		);
+		return fs.exec_direct('/etc/init.d/cloudflared', [action], 'text', false, true);
 	},
 
 	notify: function(message, type) {
 		ui.addNotification(null, E('p', {}, message), type || 'info');
-	},
-
-	badge: function(text, state) {
-		var colors = {
-			ok: '#2e7d32',
-			err: '#b00020',
-			warn: '#b26a00',
-			idle: '#546e7a'
-		};
-		return E('span', {
-			'style': 'display:inline-block;padding:2px 9px;border-radius:10px;' +
-				'font-size:12px;font-weight:600;color:#fff;background:' + (colors[state] || colors.idle)
-		}, text);
 	},
 
 	bytes: function(n) {
@@ -72,21 +56,5 @@ return baseclass.extend({
 		var v = Number(ts) || 0;
 		if (v <= 0) return '—';
 		return new Date(v * 1000).toLocaleString();
-	},
-
-	button: function(label, handler, style) {
-		return E('button', {
-			'class': 'cbi-button ' + (style || 'cbi-button-action'),
-			'click': handler
-		}, label);
-	},
-
-	row: function(label, key, initial, store) {
-		var holder = E('span', { 'id': 'cf-' + key }, initial);
-		store[key] = holder;
-		return E('div', { 'class': 'cbi-value' }, [
-			E('label', { 'class': 'cbi-value-title' }, label),
-			E('div', { 'class': 'cbi-value-field' }, holder)
-		]);
 	}
 });

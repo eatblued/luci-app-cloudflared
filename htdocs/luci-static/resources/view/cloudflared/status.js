@@ -1,114 +1,118 @@
 'use strict';
 'require view';
-'require dom';
 'require poll';
+'require uci';
 'require view.cloudflared.common as cf';
 
+const css = `
+.cf-panel{--line:var(--border-muted,#e6e9ef);--ink:var(--text-strong,inherit);--muted:var(--text-color,inherit);background:var(--surface-color,transparent);border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #00000005;color:var(--ink);padding:26px 30px;container-type:inline-size}
+.cf-panel *{box-sizing:border-box}
+.cf-panel .cf-head,.cf-panel .cf-flex,.cf-panel .cf-buttons,.cf-panel .cf-label,.cf-panel .cf-state,.cf-panel button{display:flex;align-items:center}
+.cf-panel .cf-head{margin:0;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cf-panel .cf-flex{gap:16px}
+.cf-panel .cf-logo{display:grid;place-items:center;background:rgba(245,135,35,.11);color:#ee8428;width:54px;height:54px;border-radius:16px}
+.cf-panel .cf-name{font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.45px}
+.cf-panel .cf-state{margin-top:5px;gap:9px;line-height:20px;font-size:14px}
+.cf-panel .cf-dot{width:8px;height:8px;border-radius:50%;background:#939ba7;margin:0 1px}
+.cf-panel[data-live=yes] .cf-dot{background:#17b67e;box-shadow:0 0 0 4px #17b67e1a}
+.cf-panel .cf-pid{color:var(--muted);opacity:.8;font-size:13px;font-variant-numeric:tabular-nums}
+.cf-panel .cf-pid:not(:empty){padding-left:11px;border-left:1px solid var(--border-strong,#ccc);line-height:13px;margin-left:2px}
+.cf-panel .cf-buttons{gap:10px}
+.cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 17px;height:38px;min-width:90px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500}
+.cf-panel button:hover{background:var(--surface-muted,#8881)}
+.cf-panel button[data-action=start],.cf-panel button[data-action=settings]{color:#fff;background:var(--primary,#8055d9);border-color:transparent}
+.cf-panel button[data-action=stop]:hover{background:#e34a5010;color:#e24b54;border-color:#e24b5460}
+.cf-panel button[hidden]{display:none}
+.cf-panel button:disabled{opacity:.55;cursor:wait}
+.cf-panel .cf-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:21px;margin-top:22px}
+.cf-panel .cf-cell:not(:first-child){border-left:1px solid var(--line);padding-left:clamp(18px,3.5cqw,52px)}
+.cf-panel .cf-label{gap:7px;font-size:13px;line-height:20px;color:var(--muted);opacity:.87}
+.cf-panel .cf-value{font-size:16px;font-weight:550;line-height:23px;margin-top:6px;font-variant-numeric:tabular-nums}
+@container(max-width:620px){.cf-panel .cf-grid{grid-template-columns:repeat(2,1fr);row-gap:22px}.cf-panel .cf-cell:nth-child(odd){padding:0;border:none}.cf-panel .cf-cell:nth-child(even){padding-left:20px}}
+@container(max-width:440px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1}.cf-panel .cf-flex{gap:12px}}
+@media(max-width:520px){.cf-panel{padding:20px}}
+`;
+
+function icon(d,size) {
+	const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+	for (const [key,val] of Object.entries({viewBox:'0 0 24 24',width:size,height:size,fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))
+		svg.setAttribute(key,val);
+	const path=document.createElementNS(ns,'path');
+	path.setAttribute('d',d);
+	svg.appendChild(path);
+	return svg;
+}
 return view.extend({
+	handleSave:null, handleSaveApply:null, handleReset:null,
 	load: function() {
-		return cf.status();
+		return Promise.all([cf.status(),uci.load('cloudflared')]);
 	},
-
 	render: function(data) {
-		var st = data || {};
-		var fields = {};
-		var self = this;
-
-		function row(label, key, value) {
-			return cf.row(label, key, value, fields);
+		const box=(name,children)=>E('div',{'class':'cf-'+name},children);
+		const state=box('status'), pid=box('pid'), values={};
+		const paths={
+			restart:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
+			stop:'M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1Z',
+			start:'M6 4l13 8-13 8Z',settings:'M4 12h16m-7-7 7 7-7 7'
+		};
+		const labels={start:_('启动'),stop:_('停止'),restart:_('重启'),settings:_('前往设置')};
+		let busy=false;
+		const restart=E('button',{type:'button',click:()=>act('restart')});
+		const toggle=E('button',{type:'button',click:()=>act(toggle.dataset.action)});
+		function button(el,action) {
+			if(el.dataset.action===action) return;
+			el.dataset.action=action;
+			el.replaceChildren(icon(paths[action],16),labels[action]);
 		}
-
-		function text(key, value) {
-			if (fields[key]) fields[key].textContent = value || '—';
+		button(restart,'restart');
+		function cell(key,label,d) {
+			values[key]=box('value');
+			return box('cell',[box('label',[icon(d,16),label]),values[key]]);
 		}
-
-		function applyStatus(s) {
-			s = s || {};
-			dom.content(fields.running, [
-				s.running ? cf.badge('● 运行中 PID ' + (s.pid || '?'), 'ok') : cf.badge('○ 已停止', 'err')
-			]);
-			dom.content(fields.enabled, [
-				s.enabled ? cf.badge('开机自启已开启', 'ok') : cf.badge('开机自启已关闭', 'warn')
-			]);
-			text('version', s.version || '未安装（请在「升级」页安装）');
-			text('latest', s.latest || '尚未检查');
-			text('checked', cf.time(s.latest_checked));
-			text('arch', (s.arch || '—') + '  /  ' + (s.asset || '—'));
-			text('channel', s.channel || 'stable');
-			dom.content(fields.tunnel, [
-				s.mode === 'config'
-					? (s.config_valid ? cf.badge('config.yml 已配置', 'ok') : cf.badge('config.yml 未填写', 'warn'))
-					: (s.token_set ? cf.badge('Token 已保存', 'ok') : cf.badge('Token 未设置', 'warn'))
-			]);
-			dom.content(fields.backup, [
-				s.backup_version ? cf.badge('可回滚 ' + s.backup_version, 'idle') : cf.badge('无备份', 'idle')
-			]);
-			dom.content(fields.update, [
-				s.update_state === 'running' || s.update_state === 'pending'
-					? cf.badge('升级进行中', 'warn')
-					: (s.update_state === 'error' ? cf.badge('上次升级失败', 'err')
-						: (s.update_state === 'done' ? cf.badge('已完成', 'ok') : cf.badge('空闲', 'idle')))
-			]);
-			text('message', s.update_message || '—');
-			text('last', s.last_update || '—');
-		}
-
-		function withBusy(button, promise) {
-			button.disabled = true;
-			return Promise.resolve(promise)
-				.catch(function(e) { cf.notify('操作失败：' + e, 'error'); })
-				.then(function() { button.disabled = false; return self.refresh(); });
-		}
-
-		var startBtn = cf.button(_('启动'), function(ev) {
-			return withBusy(ev.target, cf.service('start'));
-		}, 'cbi-button-neutral');
-		var stopBtn = cf.button(_('停止'), function(ev) {
-			return withBusy(ev.target, cf.service('stop'));
-		}, 'cbi-button-neutral');
-		var restartBtn = cf.button(_('重启'), function(ev) {
-			return withBusy(ev.target, cf.service('restart'));
-		}, 'cbi-button-neutral');
-		var node = E('div', { 'class': 'cbi-map' }, [
-			E('div', { 'class': 'cbi-section' }, [
-				E('div', { 'class': 'cbi-section-descr' },
-					_('Cloudflared 隧道运行状态。二进制由本插件从 Cloudflare 官方 GitHub Release 下载并校验，不随固件打包。')),
-				row(_('服务状态'), 'running', '—'),
-				row(_('开机自启'), 'enabled', '—'),
-				row(_('已安装版本'), 'version', '—'),
-				row(_('最新版本'), 'latest', '—'),
-				row(_('最近检查时间'), 'checked', '—'),
-				row(_('架构 / 下载资产'), 'arch', '—'),
-				row(_('更新通道'), 'channel', '—'),
-				row(_('隧道凭据'), 'tunnel', '—'),
-				row(_('备份版本'), 'backup', '—'),
-				row(_('升级任务'), 'update', '—'),
-				row(_('任务消息'), 'message', '—'),
-				row(_('上次升级'), 'last', '—')
+		const panel=box('panel',[
+			E('style',{},css),
+			box('head',[
+				box('flex',[
+					box('logo',[icon('M7 18a5 5 0 1 1 .4-10A7 7 0 0 1 20 11a3.5 3.5 0 0 1-1.5 7H7ZM8 14h8m-3-3 3 3-3 3',32)]),
+					box('identity',[box('name','Cloudflared'),box('state',[box('dot'),state,pid])])
+				]),
+				box('buttons',[restart,toggle])
 			]),
-			E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, _('快捷操作')),
-				E('div', { 'class': 'control-group' }, [
-					startBtn, ' ', stopBtn, ' ', restartBtn
-				])
+			box('grid',[
+				cell('version',_('核心版本'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'),
+				cell('arch',_('系统架构'),'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3'),
+				cell('token',_('隧道凭据'),'M14 12a6 6 0 1 0-2-2L3 19v3h4v-3h3v-3ZM17 7h.1'),
+				cell('boot',_('开机自启'),'M12 2v10M6 5a9 9 0 1 0 12 0')
 			])
 		]);
-
-		this.refresh = function() {
-			return cf.status().then(applyStatus).catch(function() {});
-		};
-
-		applyStatus(st);
-		this._pollFn = this.refresh;
-		poll.add(this._pollFn, 4);
-
-		return node;
-	},
-
-	unload: function() {
-		if (this._pollFn) {
-			poll.remove(this._pollFn);
-			this._pollFn = null;
+		function draw(s) {
+			const allowed=uci.get('cloudflared','main','enabled')==='1';
+			const known=!!(s && s.ok), live=known && !!s.running;
+			panel.dataset.live=live?'yes':'no';
+			state.textContent=!known?_('状态未知'):live?_('运行中'):allowed?_('已停止'):_('隧道已禁用');
+			pid.textContent=live && s.pid?'PID '+s.pid:'';
+			restart.hidden=!live || !allowed;
+			toggle.hidden=!known;
+			if (L.hasViewPermission() === false) restart.hidden=toggle.hidden=true;
+			button(toggle, live?'stop':allowed?'start':'settings');
+			values.version.textContent=known?s.version||_('未安装'):'—';
+			values.arch.textContent=known?s.arch||'—':'—';
+			values.token.textContent=!known?'—':s.mode==='config'?(s.config_valid?'YAML 已配置':'YAML 未配置'):(s.token_set?'Token 已保存':'Token 未设置');
+			values.boot.textContent=!known?'—':s.enabled && allowed?_('已开启'):_('已关闭');
 		}
-	}
+		const refresh=()=>cf.status().then(draw);
+		async function act(action) {
+			if(busy) return;
+			if(action==='settings') { location.href=L.url('admin/services/cloudflared/settings'); return; }
+			busy=restart.disabled=toggle.disabled=true;
+			try { await cf.service(action); await refresh(); }
+			catch(err) { cf.notify(String(err),'error'); }
+			finally { busy=restart.disabled=toggle.disabled=false; }
+		}
+		draw(data[0]);
+		this._pollFn=()=>busy?null:refresh();
+		poll.add(this._pollFn,4);
+		return panel;
+	},
+	unload: function() { if(this._pollFn) poll.remove(this._pollFn); }
 });

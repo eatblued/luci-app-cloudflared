@@ -1,8 +1,8 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r3) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r4) · [安装说明](README.zh-CN.md)
 
-The TK APK uses the LuCI updater to install the core. The upstream IPK instructions below apply to the original project.
+In r4, the Status page controls the service, Settings manages the tunnel and Update holds scheduling, channels, downloads and logs. The TK APK uses the LuCI updater to install the core. The upstream IPK instructions below apply to the original project.
 
 ---
 

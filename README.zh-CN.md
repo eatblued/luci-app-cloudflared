@@ -1,16 +1,22 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r3)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r4)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r3.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r4.apk
 ```
 
-r3 的状态页快捷操作仅保留启动、停止和重启。版本检查与日志在升级页。隧道 Token 位于升级设置上方。请使用 IP 版本、传输协议和隧道连接数等专用选项，旧版自定义命令行参数将被移除。
+r4 将常用操作集中在三个页面。
+
+- **状态**显示进程、核心版本、架构、凭据和自启状态。停止仅影响当前运行的服务，永久禁用请前往设置。
+- **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。高级设置包含 UDP 缓冲区、日志和监控。
+- **升级**集中管理通道、定时升级、下载与安全。指定安装和回滚在版本管理中，展开日志后才读取内容。
+
+保存设置前请检查其他 LuCI 待应用更改。Token 和 YAML 单独写入文件，UCI 回滚不覆盖这些文件。
 
 默认关闭隧道和自动更新。首次使用请在 LuCI 的 Cloudflared 升级页面下载核心，再配置隧道。APK 不含核心或个人配置。升级备份使用 keep.d，无需改写 rc.local 或 sysupgrade.conf。已启用的隧道在开机缺少核心时会尝试恢复下载。
 
