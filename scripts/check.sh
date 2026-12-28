@@ -40,6 +40,7 @@ if command -v node >/dev/null 2>&1; then
 			fail=1
 		fi
 	done
+	node scripts/test-views.js || fail=1
 else
 	printf '    skip (node not found)\n'
 fi

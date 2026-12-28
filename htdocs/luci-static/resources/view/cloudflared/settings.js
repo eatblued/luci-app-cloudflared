@@ -76,12 +76,54 @@ return view.extend({
 		o = s.option(form.Flag, 'tune_rmem', _('优化 UDP 接收缓冲区'),
 			_('启动时设置 net.core.rmem_max=2500000，对 QUIC 隧道有帮助。'));
 
-		o = s.option(form.Value, 'extra_args', _('附加启动参数'),
-			_('在 tunnel 与 run 之间添加参数，例如 --retries 5。按空格分隔，不支持引号与通配符。请勿重复填写上方已有的选项。'));
-		o.rmempty = true;
-
 		o = s.option(form.Value, 'config_file', _('本地配置文件路径'));
 		o.default = CONFIG_FILE;
+
+		// A render-only section keeps the secret outside UCI, also on map redraw.
+		s = m.section(form.TypedSection, '_tunnel_token');
+		s.render = function() {
+			/* ---------------- tunnel token (never stored in UCI) ---------------- */
+			var tokenState = E('div', { 'class': 'cbi-section-descr' },
+				st.token_set ? _('已保存 Token（0600，仅 root 可读）。粘贴新值将覆盖。')
+					: _('尚未保存 Token。请在 Cloudflare Zero Trust → Networks → Tunnels 复制。'));
+			var tokenInput = E('input', {
+				'type': 'password',
+				'class': 'cbi-input-text',
+				'autocomplete': 'off',
+				'placeholder': _('粘贴 Tunnel Token'),
+				'style': 'width:100%;max-width:640px'
+			});
+			var tokenBtn = cf.button(_('保存 Token 并重启'), function(ev) {
+				var value = (tokenInput.value || '').trim();
+				if (!value) {
+					cf.notify(_('请先粘贴 Token'), 'error');
+					return;
+				}
+				ev.target.disabled = true;
+				fs.write(TOKEN_FILE, value + '\n', 384).then(function() {
+					tokenInput.value = '';
+					tokenState.textContent = _('Token 已更新。');
+					cf.notify(_('Token 已写入 /etc/cloudflared/tunnel-token（0600）'), 'info');
+					return cf.service('restart');
+				}).catch(function(e) {
+					cf.notify(_('保存失败：') + e, 'error');
+				}).then(function() {
+					ev.target.disabled = false;
+				});
+			});
+
+			return E('div', { 'class': 'cbi-section' }, [
+				E('h3', {}, _('隧道 Token')),
+				tokenState,
+				E('p', {}, _('Token 不写入 UCI 配置，也不出现在进程命令行（cloudflared ≥ 2025.4.0 使用 --token-file）。')),
+				E('div', { 'class': 'cbi-value' }, [
+					E('label', { 'class': 'cbi-value-title' }, _('Tunnel Token')),
+					E('div', { 'class': 'cbi-value-field' }, [tokenInput, ' ', tokenBtn])
+				]),
+				E('div', { 'class': 'cbi-section-descr' },
+					_('如需切换为本地管理模式，请在上方把「隧道模式」改为 config.yml 并保存并应用。'))
+			]);
+		};
 
 		/* ---------------- update options ---------------- */
 		s = m.section(form.NamedSection, 'update', 'update', _('升级设置'),
@@ -134,48 +176,6 @@ return view.extend({
 			_('保存 /usr/sbin/cloudflared.bak，可在升级页一键回滚。'));
 
 		return m.render().then(function(node) {
-			/* ---------------- tunnel token (never stored in UCI) ---------------- */
-			var tokenState = E('div', { 'class': 'cbi-section-descr' },
-				st.token_set ? _('已保存 Token（0600，仅 root 可读）。粘贴新值将覆盖。')
-					: _('尚未保存 Token。请在 Cloudflare Zero Trust → Networks → Tunnels 复制。'));
-			var tokenInput = E('input', {
-				'type': 'password',
-				'class': 'cbi-input-text',
-				'autocomplete': 'off',
-				'placeholder': _('粘贴 Tunnel Token'),
-				'style': 'width:100%;max-width:640px'
-			});
-			var tokenBtn = cf.button(_('保存 Token 并重启'), function(ev) {
-				var value = (tokenInput.value || '').trim();
-				if (!value) {
-					cf.notify(_('请先粘贴 Token'), 'error');
-					return;
-				}
-				ev.target.disabled = true;
-				fs.write(TOKEN_FILE, value + '\n', 384).then(function() {
-					tokenInput.value = '';
-					tokenState.textContent = _('Token 已更新。');
-					cf.notify(_('Token 已写入 /etc/cloudflared/tunnel-token（0600）'), 'info');
-					return cf.service('restart');
-				}).catch(function(e) {
-					cf.notify(_('保存失败：') + e, 'error');
-				}).then(function() {
-					ev.target.disabled = false;
-				});
-			});
-
-			node.appendChild(E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, _('隧道 Token')),
-				tokenState,
-				E('p', {}, _('Token 不写入 UCI 配置，也不出现在进程命令行（cloudflared ≥ 2025.4.0 使用 --token-file）。')),
-				E('div', { 'class': 'cbi-value' }, [
-					E('label', { 'class': 'cbi-value-title' }, _('Tunnel Token')),
-					E('div', { 'class': 'cbi-value-field' }, [tokenInput, ' ', tokenBtn])
-				]),
-				E('div', { 'class': 'cbi-section-descr' },
-					_('如需切换为本地管理模式，请在上方把「隧道模式」改为 config.yml 并保存并应用。'))
-			]));
-
 			/* ---------------- config.yml editor ---------------- */
 			var cfgArea = E('textarea', {
 				'class': 'cbi-input-textarea',

@@ -1,16 +1,16 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r2)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r3)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r2.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r3.apk
 ```
 
-r2 新增 IP 版本（自动、IPv4、IPv6）和隧道连接数（默认 4）。旧配置无需迁移。附加启动参数会传给 `tunnel`，例如 `--retries 5`。请将已有的 IP 版本和连接数参数移到对应选项，避免重复。
+r3 的状态页快捷操作仅保留启动、停止和重启。版本检查与日志在升级页。隧道 Token 位于升级设置上方。请使用 IP 版本、传输协议和隧道连接数等专用选项，旧版自定义命令行参数将被移除。
 
 默认关闭隧道和自动更新。首次使用请在 LuCI 的 Cloudflared 升级页面下载核心，再配置隧道。APK 不含核心或个人配置。升级备份使用 keep.d，无需改写 rc.local 或 sysupgrade.conf。已启用的隧道在开机缺少核心时会尝试恢复下载。
 
@@ -168,7 +168,7 @@ sh scripts/install-to-router.sh root@192.168.1.1
    - 粘贴 Token → 「保存 Token 并重启」（或切到 `config.yml` 模式并填写配置）；
    - 「启用隧道」打勾 → **保存并应用**。
 3. **LuCI → 升级**：点「检查最新版本」→「升级到最新版（stable）」。首次安装也走这个按钮（二进制不随包分发，约 38 MB）。
-4. **LuCI → 状态**：确认 `● 运行中`，查看版本与日志。
+4. **LuCI → 状态**：确认 `● 运行中`，查看版本。升级日志可在「升级」页查看。
 
 > 若路由器只有 128 MB 内存，升级器会在内存不足时先停隧道再下载；空间不足会直接报错并保留旧版本，不会写入半个二进制。
 
@@ -226,7 +226,6 @@ LuCI「升级」按钮
 | | `protocol` | `auto` | `auto` / `quic` / `http2` |
 | | `loglevel` | `info` | 日志级别 |
 | | `metrics_addr` | 空 | 如 `127.0.0.1:20241` |
-| | `extra_args` | 空 | 空格分隔的附加参数 |
 | | `tune_rmem` | `1` | 设置 `net.core.rmem_max` |
 | | `config_file` | `/etc/cloudflared/config.yml` | 本地配置路径 |
 | `update` | `channel` | `stable` | `stable` / `preview` / `pinned` |

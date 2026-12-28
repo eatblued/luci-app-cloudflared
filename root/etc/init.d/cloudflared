@@ -54,7 +54,6 @@ start_service() {
 	_protocol=$(uci_val main protocol auto)
 	_loglevel=$(uci_val main loglevel info)
 	_metrics=$(uci_val main metrics_addr '')
-	_extra=$(uci_val main extra_args '')
 	_config=$(uci_val main config_file /etc/cloudflared/config.yml)
 
 	[ "$(uci_val main tune_rmem 1)" = '1' ] &&
@@ -84,13 +83,6 @@ start_service() {
 	[ -n "$_loglevel" ] && set -- "$@" --loglevel "$_loglevel"
 	[ -n "$_metrics" ] && set -- "$@" --metrics "$_metrics"
 	[ "$_mode" = 'config' ] && set -- "$@" --config "$_config"
-	# extra_args is intentionally split on whitespace with globbing disabled.
-	if [ -n "$_extra" ]; then
-		set -f
-		for _a in $_extra; do set -- "$@" "$_a"; done
-		set +f
-	fi
-
 	set -- "$@" run
 
 	if [ "$_mode" = 'token' ]; then

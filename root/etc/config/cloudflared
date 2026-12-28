@@ -9,7 +9,6 @@ config cloudflared 'main'
 	option protocol 'auto'
 	option loglevel 'info'
 	option metrics_addr ''
-	option extra_args ''
 	option tune_rmem '1'
 	option config_file '/etc/cloudflared/config.yml'
 

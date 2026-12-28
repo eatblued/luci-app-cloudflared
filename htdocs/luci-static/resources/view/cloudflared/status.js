@@ -2,17 +2,15 @@
 'require view';
 'require dom';
 'require poll';
-'require ui';
 'require view.cloudflared.common as cf';
 
 return view.extend({
 	load: function() {
-		return Promise.all([cf.status(), cf.log()]);
+		return cf.status();
 	},
 
 	render: function(data) {
-		var st = data[0] || {};
-		var logText = data[1] || '';
+		var st = data || {};
 		var fields = {};
 		var self = this;
 
@@ -23,14 +21,6 @@ return view.extend({
 		function text(key, value) {
 			if (fields[key]) fields[key].textContent = value || '—';
 		}
-
-		var logArea = E('textarea', {
-			'id': 'cf-log',
-			'class': 'cbi-input-textarea',
-			'readonly': 'readonly',
-			'wrap': 'off',
-			'style': 'width:100%;min-height:180px;font-family:monospace;font-size:12px;'
-		}, logText);
 
 		function applyStatus(s) {
 			s = s || {};
@@ -79,15 +69,6 @@ return view.extend({
 		var restartBtn = cf.button(_('重启'), function(ev) {
 			return withBusy(ev.target, cf.service('restart'));
 		}, 'cbi-button-neutral');
-		var checkBtn = cf.button(_('检查最新版本'), function(ev) {
-			return withBusy(ev.target, cf.check().then(function(res) {
-				if (res.ok)
-					cf.notify('最新版本：' + res.tag + (res.update_available ? '（可升级）' : '（已是最新）'), 'info');
-				else
-					cf.notify('检查失败：' + (res.error || '未知错误'), 'error');
-			}));
-		});
-
 		var node = E('div', { 'class': 'cbi-map' }, [
 			E('div', { 'class': 'cbi-section' }, [
 				E('div', { 'class': 'cbi-section-descr' },
@@ -108,26 +89,13 @@ return view.extend({
 			E('div', { 'class': 'cbi-section' }, [
 				E('h3', {}, _('快捷操作')),
 				E('div', { 'class': 'control-group' }, [
-					startBtn, ' ', stopBtn, ' ', restartBtn, ' ', checkBtn, ' ',
-					E('a', {
-						'class': 'cbi-button cbi-button-action',
-						'href': L.url('admin/services/cloudflared/update')
-					}, _('前往升级页面'))
+					startBtn, ' ', stopBtn, ' ', restartBtn
 				])
-			]),
-			E('div', { 'class': 'cbi-section' }, [
-				E('h3', {}, _('最近升级日志')),
-				logArea
 			])
 		]);
 
 		this.refresh = function() {
-			return Promise.all([cf.status(), cf.log()]).then(function(res) {
-				applyStatus(res[0]);
-				var atBottom = logArea.scrollHeight - logArea.scrollTop - logArea.clientHeight < 30;
-				logArea.value = res[1] || '';
-				if (atBottom) logArea.scrollTop = logArea.scrollHeight;
-			}).catch(function() {});
+			return cf.status().then(applyStatus).catch(function() {});
 		};
 
 		applyStatus(st);

@@ -158,22 +158,8 @@
         <button class="btn">启动</button>
         <button class="btn">停止</button>
         <button class="btn">重启</button>
-        <button class="btn">检查最新版本</button>
-        <button class="btn primary">前往升级页面</button>
       </div>
 
-      <div class="card">
-        <h3>最近升级日志</h3>
-        <pre class="log">[2026-11-06 03:30:01] 开始升级检查 (mode=channel, force=0)
-[2026-11-06 03:30:02] 已安装: 2026.9.1  目标: 2026.10.7 (cloudflared-linux-arm64)
-[2026-11-06 03:30:03] 下载 cloudflared-linux-arm64 (35 MB)...
-[2026-11-06 03:31:08] SHA-256 校验通过: 3df43aedc9ff291d1735b5cb576cb97e0b157488796db2e32b28aecabb445775
-[2026-11-06 03:31:09] 新二进制自检: 2026.10.7
-[2026-11-06 03:31:10] 已备份当前版本
-[2026-11-06 03:31:11] 停止隧道服务...
-[2026-11-06 03:31:14] 启动隧道服务...
-[2026-11-06 03:31:22] 升级完成: 2026.9.1 -&gt; 2026.10.7</pre>
-      </div>
     </section>
 
     <!-- ======================= 设置 ======================= -->
@@ -188,11 +174,24 @@
           <select><option>Token（远程管理）</option><option>config.yml（本地管理）</option></select>
           <div class="hint">Token：Zero Trust 远程管理；config.yml：本地管理，需要证书 JSON 与 ingress 规则。</div>
         </div></div>
+        <div class="field"><label>IP 版本</label><div><select><option>自动</option><option>IPv4</option><option>IPv6</option></select></div></div>
         <div class="field"><label>传输协议</label><div><select><option>auto</option><option>quic</option><option>http2</option></select></div></div>
+        <div class="field"><label>隧道连接数</label><div><input type="number" min="1" value="4"></div></div>
         <div class="field"><label>日志级别</label><div><select><option>info</option><option>debug</option><option>warn</option><option>error</option></select></div></div>
         <div class="field"><label>Metrics 监听地址</label><div><input type="text" placeholder="127.0.0.1:20241"></div></div>
-        <div class="field"><label>附加启动参数</label><div><input type="text" placeholder="--edge-ip-version 4"></div></div>
+      </div>
 
+      <div class="card">
+        <h3>隧道 Token</h3>
+        <p class="descr">已保存 Token（0600，仅 root 可读）。粘贴新值将覆盖。</p>
+        <div class="field"><label>Tunnel Token</label><div>
+          <input type="password" placeholder="粘贴 Tunnel Token">
+          <button class="btn primary" style="margin-top:8px">保存 Token 并重启</button>
+          <div class="hint">Token 不写入 UCI，也不出现在进程命令行（cloudflared ≥ 2025.4.0 使用 --token-file）。</div>
+        </div></div>
+      </div>
+
+      <div class="card">
         <h3>升级设置</h3>
         <div class="field"><label>更新通道</label><div>
           <select><option>stable — 最新正式版（GitHub releases/latest）</option><option>preview — 包含预发布版</option><option>pinned — 锁定指定版本</option></select>
@@ -205,16 +204,6 @@
         <div class="field"><label>保留上一版本备份</label><div class="switch"><input type="checkbox" checked> 开启</div></div>
 
         <div style="margin-top:18px"><button class="btn primary">保存并应用</button><button class="btn">保存</button><button class="btn">重置</button></div>
-      </div>
-
-      <div class="card">
-        <h3>隧道 Token</h3>
-        <p class="descr">已保存 Token（0600，仅 root 可读）。粘贴新值将覆盖。</p>
-        <div class="field"><label>Tunnel Token</label><div>
-          <input type="password" placeholder="粘贴 Tunnel Token">
-          <button class="btn primary" style="margin-top:8px">保存 Token 并重启</button>
-          <div class="hint">Token 不写入 UCI，也不出现在进程命令行（cloudflared ≥ 2025.4.0 使用 --token-file）。</div>
-        </div></div>
       </div>
 
       <div class="card">

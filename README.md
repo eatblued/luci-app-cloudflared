@@ -1,6 +1,6 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r2) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r3) · [安装说明](README.zh-CN.md)
 
 The TK APK uses the LuCI updater to install the core. The upstream IPK instructions below apply to the original project.
 
@@ -154,7 +154,7 @@ This pushes the files over SSH + tar (bypassing the package manager) and is inte
    - Paste the Token → "Save Token and restart" (or switch to `config.yml` mode and fill in the config);
    - Tick "Enable tunnel" → **Save & Apply**.
 3. **LuCI → Upgrade**: click "Check latest version" → "Upgrade to latest (stable)". Use this button on a fresh install too (the binary is not shipped with the generic package, about 38 MB).
-4. **LuCI → Status**: confirm `● Running` and check the version and log.
+4. **LuCI → Status**: confirm `● Running` and check the version. See Update for logs.
 
 > On routers with only 128 MB of RAM, the updater stops the tunnel before downloading when memory is low; if disk space is insufficient it aborts with an error and keeps the old version, never writing a partial binary.
 
@@ -212,7 +212,6 @@ Note: the package manager database is not preserved across sysupgrade, so reinst
 | | `protocol` | `auto` | `auto` / `quic` / `http2` |
 | | `loglevel` | `info` | Log level |
 | | `metrics_addr` | empty | e.g. `127.0.0.1:20241` |
-| | `extra_args` | empty | Space-separated additional arguments |
 | | `tune_rmem` | `1` | Set `net.core.rmem_max` |
 | | `config_file` | `/etc/cloudflared/config.yml` | Local config path |
 | `update` | `channel` | `stable` | `stable` / `preview` / `pinned` |
