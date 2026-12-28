@@ -22,7 +22,7 @@ const calls=[],writes=[],changes=[];
 let applied=0;
 const uci={load:async()=>{},get:(_,s,k)=>values[s][k],set:(_,s,k,v)=>{changes.push(k);values[s][k]=v},save:async()=>{}};
 const ui={changes:{apply(){applied++}},addNotification(){}};
-const data={ok:true,version:'1.2.3',running:1,pid:'123',arch:'amd64',token_set:1,mode:'token',enabled:1};
+const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,pid:'123',arch:'amd64',token_set:1,mode:'token',enabled:1};
 const fs={read:async()=>'',write:async(...a)=>writes.push(a),exec_direct:async(_,args)=>{
 	calls.push(args[0]);
 	if(args[0]==='status')return data;
@@ -41,6 +41,14 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	if(location.search){await show(location.search.slice(1));return}
 	await show('status');
 	assert(!calls.includes('log') && document.querySelector('.cf-pid').textContent==='PID 123','status');
+	const status=()=>document.querySelector('.cf-status').textContent;
+	assert(status()==='已连接 · 4/4','ready');
+	for(const [n,text] of [[2,'部分连接 · 2/4'],[0,'正在连接 · 0/4'],[null,'运行中 · 健康状态未知']]){
+		data.ready=n;await views.status._pollFn();assert(status()===text,text);
+	}
+	data.running=0;data.retrying=1;await views.status._pollFn();
+	assert(status()==='等待重连' && document.querySelector('[data-action="stop"]'),'retry');
+	data.retrying=0;
 	document.querySelector('[data-action="stop"]').click();
 	await new Promise(r=>setTimeout(r,30));
 	assert(document.querySelector('[data-action="start"]'), 'stopped state');

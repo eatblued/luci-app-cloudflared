@@ -13,6 +13,7 @@ logger() { :; }
 procd_open_instance() { :; }
 procd_close_instance() { :; }
 procd_set_param() {
+	if [ "$1" = respawn ]; then policy="$*"; fi
 	if [ "$1" = command ]; then shift; actual="$*"; fi
 }
 uci_val() {
@@ -28,6 +29,7 @@ uci_val() {
 }
 mode=token
 start_service
+test "$policy" = "respawn 3600 30 0"
 test "$actual" = '/bin/sh tunnel --no-autoupdate --edge-ip-version auto --ha-connections 4 --loglevel info run --token-file Makefile'
 count=2
 for edge in 4 6; do

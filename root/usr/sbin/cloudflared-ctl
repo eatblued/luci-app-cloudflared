@@ -340,13 +340,54 @@ pid_of() {
 
 # ---------------------------------------------------------------- commands
 
+# Only contact a numeric listener owned by our procd instance. Never follow
+# redirects, use a proxy, trust a configured URL or expose the connector ID.
+ready_count() {
+	local addr host port reply code count
+	addr=$(netstat -lntp 2>/dev/null | awk -v p="$1/cloudflared" '$6=="LISTEN" && $7==p {print $4;exit}')
+	[ -n "$addr" ] || return 1
+	host=${addr%:*}; port=${addr##*:}
+	case "$port" in ''|*[!0-9]*) return 1;; esac
+	case "$host" in
+		0.0.0.0) host=127.0.0.1;;
+		::) host='[::1]';;
+		''|*[!0-9a-fA-F:.]*) return 1;;
+		*:*) host="[$host]";;
+	esac
+	reply=$(curl -q -gs --noproxy '*' --max-time 1 --max-filesize 4096 \
+		-w ':%{http_code}' "http://$host:$port/ready" 2>/dev/null) || return 1
+	code=${reply##*:}
+	count=$(jsonfilter -s "${reply%:*}" -e '@.readyConnections' 2>/dev/null) || return 1
+	case "$count" in ''|*[!0-9]*|0?*) return 1;; esac
+	case "$code:$count" in
+		200:0) return 1;;
+		200:*|503:0) printf '%s' "$count";;
+		*) return 1;;
+	esac
+}
+
+tunnel_health() {
+	local instance ready target retry
+	instance=$(ubus call service list '{"name":"cloudflared","verbose":true}' 2>/dev/null)
+	_pid=$(jsonfilter -s "$instance" -e '@.cloudflared.instances.instance1.pid' 2>/dev/null)
+	_running=0; ready=null; retry=0
+	if [ -n "$_pid" ] && [ -d "/proc/$_pid" ]; then
+		_running=1
+		ready=$(ready_count "$_pid") || ready=null
+	elif [ "$(jsonfilter -s "$instance" -e '@.cloudflared.instances.instance1.respawn.retry' 2>/dev/null)" = 0 ]; then
+		retry=1
+	fi
+	target=$(uci_val main ha_connections 4)
+	case "$target" in ''|0*|*[!0-9]*) target=4;; esac
+	printf '"ready":%s,"target":%s,"retrying":%s,' "$ready" "$target" "$retry"
+}
+
+
 cmd_status() {
 	mkdir_run
 	_ver=$(installed_version)
 	_bak=''
 	[ -x "$BACKUP" ] && _bak=$("$BACKUP" --version 2>/dev/null | awk '{print $3; exit}')
-	_pid=$(pid_of)
-	if [ -n "$_pid" ]; then _running=1; else _running=0; _pid=''; fi
 	if [ -x /etc/init.d/cloudflared ] && /etc/init.d/cloudflared enabled >/dev/null 2>&1; then
 		_enabled=1
 	else
@@ -362,7 +403,9 @@ cmd_status() {
 	_state=$(state_get state); [ -n "$_state" ] || _state='idle'
 	_msg=$(state_get message)
 
-	printf '{"ok":true,"running":%s,"pid":%s,"enabled":%s,"version":%s,"backup_version":%s,' "$_running" "$(json_quote "$_pid")" "$_enabled" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
+	printf '{'
+	tunnel_health
+	printf '"ok":true,"running":%s,"pid":%s,"enabled":%s,"version":%s,"backup_version":%s,' "$_running" "$(json_quote "$_pid")" "$_enabled" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
 	_checked=$(cache_num checked); [ -n "$_checked" ] || _checked=0
 	_lsize=$(cache_num size); [ -n "$_lsize" ] || _lsize=0
 	printf '"latest":%s,"latest_checked":%s,"latest_size":%s,"latest_digest":%s,' \

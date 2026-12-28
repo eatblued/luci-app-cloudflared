@@ -1,16 +1,16 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r4)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r5)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r4.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r5.apk
 ```
 
-r4 将常用操作集中在三个页面。
+r5 使用 procd 在核心退出 30 秒后持续重试。手动停止会取消重试。错误的凭据也可能导致反复重试，请检查日志或停用隧道。状态页每 4 秒查询本机 /ready，显示就绪连接数与设置的目标值。监控不可用时只提示状态未知，不触发重启。
 
 - **状态**显示进程、核心版本、架构、凭据和自启状态。停止仅影响当前运行的服务，永久禁用请前往设置。
 - **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。高级设置包含 UDP 缓冲区、日志和监控。

@@ -15,6 +15,8 @@ const css = `
 .cf-panel .cf-state{margin-top:5px;gap:9px;line-height:20px;font-size:14px}
 .cf-panel .cf-dot{width:8px;height:8px;border-radius:50%;background:#939ba7;margin:0 1px}
 .cf-panel[data-live=yes] .cf-dot{background:#17b67e;box-shadow:0 0 0 4px #17b67e1a}
+.cf-panel[data-live=wait] .cf-dot{background:#e5a127;box-shadow:0 0 0 4px #e5a1271a}
+.cf-panel .cf-state{flex-wrap:wrap}
 .cf-panel .cf-pid{color:var(--muted);opacity:.8;font-size:13px;font-variant-numeric:tabular-nums}
 .cf-panel .cf-pid:not(:empty){padding-left:11px;border-left:1px solid var(--border-strong,#ccc);line-height:13px;margin-left:2px}
 .cf-panel .cf-buttons{gap:10px}
@@ -88,13 +90,26 @@ return view.extend({
 		function draw(s) {
 			const allowed=uci.get('cloudflared','main','enabled')==='1';
 			const known=!!(s && s.ok), live=known && !!s.running;
-			panel.dataset.live=live?'yes':'no';
-			state.textContent=!known?_('状态未知'):live?_('运行中'):allowed?_('已停止'):_('隧道已禁用');
+			const waiting=known && !live && !!s.retrying;
+			const count=live && Number.isInteger(s.ready) && s.ready>=0;
+			const ratio=count?' · '+s.ready+'/'+s.target:'';
+			let label=_('状态未知'), tone='no';
+			if (live) {
+				if (!count) label=_('运行中 · 健康状态未知');
+				else if (!s.ready) label=_('正在连接')+ratio;
+				else if (s.ready<s.target) label=_('部分连接')+ratio;
+				else label=_('已连接')+ratio;
+				tone=count && s.ready>=s.target?'yes':'wait';
+			} else if (waiting) {
+				label=_('等待重连'); tone='wait';
+			} else if (known) label=allowed?_('已停止'):_('隧道已禁用');
+			panel.dataset.live=tone;
+			state.textContent=label;
 			pid.textContent=live && s.pid?'PID '+s.pid:'';
-			restart.hidden=!live || !allowed;
+			restart.hidden=!(live || waiting) || !allowed;
 			toggle.hidden=!known;
 			if (L.hasViewPermission() === false) restart.hidden=toggle.hidden=true;
-			button(toggle, live?'stop':allowed?'start':'settings');
+			button(toggle, (live || waiting)?'stop':allowed?'start':'settings');
 			values.version.textContent=known?s.version||_('未安装'):'—';
 			values.arch.textContent=known?s.arch||'—':'—';
 			values.token.textContent=!known?'—':s.mode==='config'?(s.config_valid?'YAML 已配置':'YAML 未配置'):(s.token_set?'Token 已保存':'Token 未设置');

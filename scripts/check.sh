@@ -64,3 +64,6 @@ if [ "$fail" -ne 0 ]; then
 	exit 1
 fi
 printf '\nAll static checks passed.\n'
+
+sh scripts/test-health.sh
+sh scripts/test-tunnel-args.sh
