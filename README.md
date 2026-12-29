@@ -1,6 +1,8 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r7) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r8) · [安装说明](README.zh-CN.md)
+
+r8 reduces single-line log rows to 30 px and tightens toolbar spacing.
 
 In r7, the tunnel switch indicates automatic startup. The core selects its monitoring port. UDP receive buffer tuning is enabled by default and preserves higher system limits.
 

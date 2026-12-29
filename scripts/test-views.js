@@ -59,6 +59,7 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	assert(Array.from($('loglevel').options,o=>o.value).join(',')==='debug,info,warn,error,fatal','core values');
 	assert(document.querySelectorAll('.cf-entry').length===3 && !document.querySelector('#cf-stream img'),'safe log text');
 	assert(document.querySelector('.cf-entry.info span').textContent==='Online','prefer core severity');
+	assert(document.querySelector(".cf-entry.info").offsetHeight===30,"compact log height");
 	$('level').children[1].click();
 	assert($('stream').children.length===1 && $('stream').textContent.includes('Retrying'),'warning filter');
 	$('search').value='absent';$('search').oninput();
