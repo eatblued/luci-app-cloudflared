@@ -4,7 +4,7 @@
 'require ui';
 
 /*
- * Shared helpers for the three Cloudflared views.
+ * Shared helpers for the Cloudflared views.
  * LuCI modules must return a class, so this is a baseclass singleton whose
  * methods are exposed on the instance (cf.status(), cf.check(), ...).
  */

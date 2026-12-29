@@ -1,6 +1,8 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r5) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r6) · [安装说明](README.zh-CN.md)
+
+In r6, the Logs tab shows recent tunnel events and controls the log level. Applying a new level restarts the tunnel. Filtering does not change the configuration.
 
 In r5, procd retries exited processes every 30 seconds until explicitly stopped. The status page reads local /ready connection counts without restarting the tunnel. In r4, the Status page controls the service, Settings manages the tunnel and Update holds scheduling, channels, downloads and logs. The TK APK uses the LuCI updater to install the core. The upstream IPK instructions below apply to the original project.
 

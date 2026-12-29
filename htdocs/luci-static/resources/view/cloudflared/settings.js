@@ -18,10 +18,9 @@ const template = `<div class="panel">
 <div><label>传输协议</label><div class="seg" data-choices="自动|QUIC|HTTP/2" id="cf-proto"></div></div>
 <div><label for="cf-count">隧道连接数</label><div class="num"><button type="button" aria-label="减少连接" id="cf-minus">−</button><input type="number" id="cf-count" min="1" value="4" required><button type="button" aria-label="增加连接" id="cf-plus">+</button></div></div>
 </div>
-<details><summary><i data-i="tune"></i>高级设置<small>UDP、日志、监控</small></summary>
+<details><summary><i data-i="tune"></i>高级设置<small>UDP、监控</small></summary>
 <div class="details">
 <label class="field"><span>优化 UDP 接收缓冲区</span><input class="sw" id="cf-udp" type="checkbox" checked></label>
-<label class="field"><span>日志级别</span><select id="cf-level" class="wide"><option>info</option><option>debug</option><option>warn</option><option>error</option><option>fatal</option></select></label>
 <label class="field"><span>Metrics 监听地址</span><input id="cf-metrics" class="wide" placeholder="例如 127.0.0.1:20241"></label>
 </div></details></div>
 <div class="actions"><button type="button" data-reset>重置</button><button type="button" class="primary" data-save>保存并应用</button></div>`;
@@ -42,7 +41,6 @@ return view.extend({
 		bind('proto','protocol','auto',['auto','quic','http2']);
 		const count = bind('count','ha_connections','4');
 		const path = bind('path','config_file',configFile);
-		bind('level','loglevel','info');
 		bind('metrics','metrics_addr','');
 		bind('udp','tune_rmem','1');
 		const secret = get('secret'), editor = get('editor');

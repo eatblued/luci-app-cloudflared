@@ -1,19 +1,21 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r5)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r6)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r5.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r6.apk
 ```
+
+r6 在设置与升级之间新增日志页，显示最近 200 条隧道日志。日志级别移至此页，保存并应用会重启隧道。搜索和筛选只影响显示。调试日志可能包含私人信息，请谨慎分享。
 
 r5 使用 procd 在核心退出 30 秒后持续重试。手动停止会取消重试。错误的凭据也可能导致反复重试，请检查日志或停用隧道。状态页每 4 秒查询本机 /ready，显示就绪连接数与设置的目标值。监控不可用时只提示状态未知，不触发重启。
 
 - **状态**显示进程、核心版本、架构、凭据和自启状态。停止仅影响当前运行的服务，永久禁用请前往设置。
-- **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。高级设置包含 UDP 缓冲区、日志和监控。
+- **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。高级设置包含 UDP 缓冲区和监控。
 - **升级**集中管理通道、定时升级、下载与安全。指定安装和回滚在版本管理中，展开日志后才读取内容。
 
 保存设置前请检查其他 LuCI 待应用更改。Token 和 YAML 单独写入文件，UCI 回滚不覆盖这些文件。
@@ -42,7 +44,7 @@ r5 使用 procd 在核心退出 30 秒后持续重试。手动停止会取消重
 
 | 能力 | 说明 |
 | --- | --- |
-| **LuCI 界面** | 服务菜单下三个页面：`状态` / `设置` / `升级` |
+| **LuCI 界面** | 服务菜单依次显示 `状态` / `设置` / `日志` / `升级` |
 | **一键升级最新版** | 「升级到最新版（stable）」直接读 GitHub `releases/latest`，后台下载 → SHA-256 校验 → 原子替换 → 重启隧道 |
 | **实时日志** | 升级日志流式落盘 `/var/run/cloudflared/update.log`，LuCI 每 2 秒轮询显示，刷新页面也不丢进度 |
 | **多通道** | `stable` / `preview`（含预发布）/ `pinned`（锁定版本），另可指定任意 tag 升级 |

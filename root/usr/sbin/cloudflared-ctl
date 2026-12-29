@@ -435,6 +435,22 @@ cmd_check() {
 		"$(json_quote "$ARCH")" "$(json_quote "$_old")" "$_avail" "$(date +%s)"
 }
 
+# Match OpenWrt syslog tags, never arbitrary mentions in another service's text.
+cmd_runtime_log() {
+	_log=$(logread 2>/dev/null) || return 1
+	printf '%s\n' "$_log" | awk '
+		$6 ~ /^[a-z0-9]+\.[a-z]+$/ && ($7 ~ /^cloudflared(\[[0-9]+\])?:$/ ||
+			($7 ~ /^procd(\[[0-9]+\])?:$/ && $8=="Instance" && $9 ~ /^cloudflared::/)) {
+			msg=tolower($0)
+			if (msg ~ /token|authorization|cookie|password|credential|secret|bearer|private.key|headers?[:=]|[?][^ ]*=/) {
+				print $1,$2,$3,$4,$5,$6,$7,"[敏感内容已隐藏]"
+			} else {
+				gsub(/[[:cntrl:]]/, " ")
+				print substr($0,1,1600)
+			}
+		}' | tail -n 200
+}
+
 cmd_log() {
 	if [ -s "$LOG_FILE" ]; then
 		tail -n 200 "$LOG_FILE"
@@ -693,6 +709,7 @@ luci-app-cloudflared control plane
 
   cloudflared-ctl status                  show a JSON status snapshot
   cloudflared-ctl check [--refresh]       query the latest GitHub release
+  cloudflared-ctl runtime-log             show recent tunnel messages
   cloudflared-ctl log                     tail the upgrade log
   cloudflared-ctl start-update --latest    one-click upgrade to the newest stable release
   cloudflared-ctl start-update --version 2026.10.7
@@ -710,6 +727,7 @@ case "${1:-status}" in
 	status)       cmd_status ;;
 	check)        shift; cmd_check "$@" ;;
 	log)          cmd_log ;;
+	runtime-log)  cmd_runtime_log || exit 1 ;;
 	start-update) shift; cmd_start_update "$@" ;;
 	update-run)   shift; cmd_update_run "$@" ;;
 	rollback)     cmd_rollback ;;

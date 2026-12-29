@@ -29,6 +29,15 @@
 		}
 	},
 
+	"admin/services/cloudflared/logs": {
+		"title": "日志",
+		"order": 25,
+		"action": {
+			"type": "view",
+			"path": "cloudflared/logs"
+		}
+	},
+
 	"admin/services/cloudflared/update": {
 		"title": "升级",
 		"order": 30,
