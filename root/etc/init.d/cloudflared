@@ -53,11 +53,18 @@ start_service() {
 	_mode=$(uci_val main mode token)
 	_protocol=$(uci_val main protocol auto)
 	_loglevel=$(uci_val main loglevel info)
-	_metrics=$(uci_val main metrics_addr '')
 	_config=$(uci_val main config_file /etc/cloudflared/config.yml)
 
-	[ "$(uci_val main tune_rmem 1)" = '1' ] &&
-		sysctl -w net.core.rmem_max=2500000 >/dev/null 2>&1
+	# This ceiling is system-wide. Preserve higher values set by other services.
+	if [ "$(uci_val main tune_rmem 1)" = '1' ]; then
+		_rmem=$(sysctl -n net.core.rmem_max 2>/dev/null) || _rmem=''
+		case "$_rmem" in
+			''|*[!0-9]*) ;;
+			*) if [ "$_rmem" -lt 2500000 ]; then
+				sysctl -w net.core.rmem_max=2500000 >/dev/null 2>&1 || true
+			fi ;;
+		esac
+	fi
 
 	mkdir -p "$RUN_DIR" /etc/cloudflared
 	chmod 700 /etc/cloudflared
@@ -81,7 +88,6 @@ start_service() {
 	set -- "$@" --edge-ip-version "$_edge" --ha-connections "$_ha"
 	[ -n "$_protocol" ] && [ "$_protocol" != 'auto' ] && set -- "$@" --protocol "$_protocol"
 	[ -n "$_loglevel" ] && set -- "$@" --loglevel "$_loglevel"
-	[ -n "$_metrics" ] && set -- "$@" --metrics "$_metrics"
 	[ "$_mode" = 'config' ] && set -- "$@" --config "$_config"
 	set -- "$@" run
 

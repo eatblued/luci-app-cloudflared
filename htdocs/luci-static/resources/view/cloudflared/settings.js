@@ -6,7 +6,7 @@
 'require fs';
 
 const template = `<div class="panel">
-<div class="row"><h2><i data-i="sliders"></i>隧道设置</h2><label class="flex">启用隧道<input class="sw" type="checkbox" id="cf-enable" checked></label></div>
+<div class="row"><h2><i data-i="sliders"></i>隧道设置</h2><label class="flex">启用并开机自启<input class="sw" type="checkbox" id="cf-enable" checked></label></div>
 <div class="group">
 <div class="field"><span>管理方式</span><div class="seg wide" id="cf-manager" data-choices="Token 远程管理|本地配置"></div></div>
 <div class="field" id="cf-token"><span>隧道 Token</span><div class="well" id="cf-masked"><i data-i="lock"></i><b>••••••••••••</b><small>已保存</small><button type="button" id="cf-change">更换</button></div><div id="cf-replace" class="inline" hidden><input type="password" autocomplete="off" id="cf-secret" aria-label="新的隧道 Token" placeholder="粘贴新的隧道 Token"><button type="button" class="plain" id="cf-cancel">取消</button></div></div>
@@ -18,11 +18,7 @@ const template = `<div class="panel">
 <div><label>传输协议</label><div class="seg" data-choices="自动|QUIC|HTTP/2" id="cf-proto"></div></div>
 <div><label for="cf-count">隧道连接数</label><div class="num"><button type="button" aria-label="减少连接" id="cf-minus">−</button><input type="number" id="cf-count" min="1" value="4" required><button type="button" aria-label="增加连接" id="cf-plus">+</button></div></div>
 </div>
-<details><summary><i data-i="tune"></i>高级设置<small>UDP、监控</small></summary>
-<div class="details">
-<label class="field"><span>优化 UDP 接收缓冲区</span><input class="sw" id="cf-udp" type="checkbox" checked></label>
-<label class="field"><span>Metrics 监听地址</span><input id="cf-metrics" class="wide" placeholder="例如 127.0.0.1:20241"></label>
-</div></details></div>
+</div>
 <div class="actions"><button type="button" data-reset>重置</button><button type="button" class="primary" data-save>保存并应用</button></div>`;
 
 const configFile = '/etc/cloudflared/config.yml';
@@ -41,8 +37,6 @@ return view.extend({
 		bind('proto','protocol','auto',['auto','quic','http2']);
 		const count = bind('count','ha_connections','4');
 		const path = bind('path','config_file',configFile);
-		bind('metrics','metrics_addr','');
-		bind('udp','tune_rmem','1');
 		const secret = get('secret'), editor = get('editor');
 		const remote = () => manager.dataset.value === 'token';
 		function mode() {

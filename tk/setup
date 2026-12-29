@@ -24,7 +24,7 @@ ensure_opt() {
 if [ "${PKG_UPGRADE:-0}" != 1 ] || ! uci -q get cloudflared.main.mode >/dev/null; then
 	for pair in \
 		'main enabled=0' 'main mode=token' 'main protocol=auto' 'main loglevel=info' \
-		'main metrics_addr=' 'main tune_rmem=1' \
+		'main tune_rmem=1' \
 		'main config_file=/etc/cloudflared/config.yml' \
 		'update channel=stable' 'update pinned_version=' 'update auto_update=0' \
 		'update auto_update_time=30 3 * * *' 'update github_token=' \
@@ -39,6 +39,7 @@ if [ "${PKG_UPGRADE:-0}" != 1 ] || ! uci -q get cloudflared.main.mode >/dev/null
 	done
 fi
 uci -q delete cloudflared.main.extra_args 2>/dev/null || true
+uci -q delete cloudflared.main.metrics_addr 2>/dev/null || true
 uci -q commit cloudflared
 
 # Migrate a plaintext token left in an older/other cloudflared UCI config into

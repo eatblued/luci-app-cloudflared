@@ -8,7 +8,6 @@ config cloudflared 'main'
 	option mode 'token'
 	option protocol 'auto'
 	option loglevel 'info'
-	option metrics_addr ''
 	option tune_rmem '1'
 	option config_file '/etc/cloudflared/config.yml'
 

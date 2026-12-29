@@ -123,7 +123,7 @@ const css = `
 #view .cf-edit .chip{display:none}
 #view .cf-edit .hero .logo{width:46px;height:46px}
 #view .cf-edit .details .flex button{flex:auto}}`;
-const shapes = {sliders:'M4 7h4m5 0h7M4 17h9m5 0h2M8 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',tune:'M4 6h16M4 12h10M4 18h6',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',cloud:'M7 18a5 5 0 1 1 .4-10A7 7 0 0 1 20 11a3.5 3.5 0 0 1-1.5 7H7ZM8 14h8m-3-3 3 3-3 3',refresh:'M3 11a9 9 0 1 1 2 7M3 4v7h7',shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 12l3 3 5-6',log:'M5 3h10l4 4v14H5ZM9 11h6m-6 5h6',pkg:'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'};
+const shapes = {sliders:'M4 7h4m5 0h7M4 17h9m5 0h2M8 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13 17a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',cloud:'M7 18a5 5 0 1 1 .4-10A7 7 0 0 1 20 11a3.5 3.5 0 0 1-1.5 7H7ZM8 14h8m-3-3 3 3-3 3',refresh:'M3 11a9 9 0 1 1 2 7M3 4v7h7',shield:'M12 2 4 5v6q0 7 8 11 8-4 8-11V5ZM8 12l3 3 5-6',log:'M5 3h10l4 4v14H5ZM9 11h6m-6 5h6',pkg:'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'};
 
 // Only static markup from the two views is parsed. Runtime values use textContent/value.
 return baseclass.extend({

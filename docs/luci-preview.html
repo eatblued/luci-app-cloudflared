@@ -169,7 +169,7 @@
         <p class="descr">所有选项写入 /etc/config/cloudflared，点击「保存并应用」后由 procd 自动重载服务。</p>
 
         <h3>基本设置</h3>
-        <div class="field"><label>启用隧道</label><div class="switch"><input type="checkbox" checked> 开启</div></div>
+        <div class="field"><label>启用并开机自启</label><div class="switch"><input type="checkbox" checked> 开启</div></div>
         <div class="field"><label>隧道模式</label><div>
           <select><option>Token（远程管理）</option><option>config.yml（本地管理）</option></select>
           <div class="hint">Token：Zero Trust 远程管理；config.yml：本地管理，需要证书 JSON 与 ingress 规则。</div>
@@ -177,8 +177,6 @@
         <div class="field"><label>IP 版本</label><div><select><option>自动</option><option>IPv4</option><option>IPv6</option></select></div></div>
         <div class="field"><label>传输协议</label><div><select><option>auto</option><option>quic</option><option>http2</option></select></div></div>
         <div class="field"><label>隧道连接数</label><div><input type="number" min="1" value="4"></div></div>
-        <div class="field"><label>日志级别</label><div><select><option>info</option><option>debug</option><option>warn</option><option>error</option></select></div></div>
-        <div class="field"><label>Metrics 监听地址</label><div><input type="text" placeholder="127.0.0.1:20241"></div></div>
       </div>
 
       <div class="card">

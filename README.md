@@ -1,6 +1,8 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r6) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r7) · [安装说明](README.zh-CN.md)
+
+In r7, the tunnel switch indicates automatic startup. The core selects its monitoring port. UDP receive buffer tuning is enabled by default and preserves higher system limits.
 
 In r6, the Logs tab shows recent tunnel events and controls the log level. Applying a new level restarts the tunnel. Filtering does not change the configuration.
 
@@ -213,7 +215,6 @@ Note: the package manager database is not preserved across sysupgrade, so reinst
 | | `mode` | `token` | `token` / `config` |
 | | `protocol` | `auto` | `auto` / `quic` / `http2` |
 | | `loglevel` | `info` | Log level |
-| | `metrics_addr` | empty | e.g. `127.0.0.1:20241` |
 | | `tune_rmem` | `1` | Set `net.core.rmem_max` |
 | | `config_file` | `/etc/cloudflared/config.yml` | Local config path |
 | `update` | `channel` | `stable` | `stable` / `preview` / `pinned` |

@@ -20,15 +20,33 @@ uci_val() {
 	case "$2" in
 		enabled) echo 1 ;;
 		mode) echo "$mode" ;;
-		tune_rmem) echo 0 ;;
+		tune_rmem) echo "${tune:-$3}" ;;
+		metrics_addr) echo 127.0.0.1:54321 ;;
 		config_file) echo README.md ;;
 		edge_ip_version) echo "${edge:-$3}" ;;
 		ha_connections) echo "${count:-$3}" ;;
 		*) echo "$3" ;;
 	esac
 }
+sysctl() {
+	case "$1" in
+		-n) echo "$ceiling" ;;
+		-w) written=$2 ;;
+	esac
+}
 mode=token
+ceiling=212992
+written=''
 start_service
+test "$written" = net.core.rmem_max=2500000
+written=''
+ceiling=8388608
+start_service
+test -z "$written"
+ceiling=212992
+tune=0
+start_service
+test -z "$written"
 test "$policy" = "respawn 3600 30 0"
 test "$actual" = '/bin/sh tunnel --no-autoupdate --edge-ip-version auto --ha-connections 4 --loglevel info run --token-file Makefile'
 count=2

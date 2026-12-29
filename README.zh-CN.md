@@ -1,21 +1,23 @@
 # luci-app-cloudflared-tk
 
-[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r6)
+[下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r7)
 
 基于 Lancenas/luci-app-cloudflared 8406704，使用 OpenWrt 25.12.7 x86-64 SDK 构建的 noarch LuCI 插件。包名及 LuCI ACL 使用 luci-app-cloudflared-tk，保留 cloudflared 服务名和 UCI 路径。未增加额外混装限制。与官方包共用路径，请单独使用。
 
 下载 APK 和 SHA256SUMS 到同一目录后执行
 
 ```sh
-sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r6.apk
+sha256sum -c SHA256SUMS && apk add --allow-untrusted ./luci-app-cloudflared-tk-1.1.0-r7.apk
 ```
+
+r7 将开关改为「启用并开机自启」，移除高级设置和自定义监控地址。默认优化 UDP 接收缓冲区，保留更高的系统上限。
 
 r6 在设置与升级之间新增日志页，显示最近 200 条隧道日志。日志级别移至此页，保存并应用会重启隧道。搜索和筛选只影响显示。调试日志可能包含私人信息，请谨慎分享。
 
 r5 使用 procd 在核心退出 30 秒后持续重试。手动停止会取消重试。错误的凭据也可能导致反复重试，请检查日志或停用隧道。状态页每 4 秒查询本机 /ready，显示就绪连接数与设置的目标值。监控不可用时只提示状态未知，不触发重启。
 
 - **状态**显示进程、核心版本、架构、凭据和自启状态。停止仅影响当前运行的服务，永久禁用请前往设置。
-- **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。高级设置包含 UDP 缓冲区和监控。
+- **设置**按管理方式显示隧道 Token 或本地配置。点击更换后填写新 Token，再保存并应用。启动时默认优化 UDP 接收缓冲区。健康检测自动查找核心监听端口。选中「启用并开机自启」并应用后，服务会启动。开机自动连接还需系统启用该服务。
 - **升级**集中管理通道、定时升级、下载与安全。指定安装和回滚在版本管理中，展开日志后才读取内容。
 
 保存设置前请检查其他 LuCI 待应用更改。Token 和 YAML 单独写入文件，UCI 回滚不覆盖这些文件。
@@ -174,7 +176,7 @@ sh scripts/install-to-router.sh root@192.168.1.1
 1. **Cloudflare 侧**：Zero Trust → Networks → Tunnels → Create a remotely-managed tunnel，复制 Tunnel Token。
 2. **LuCI → 设置**：
    - 粘贴 Token → 「保存 Token 并重启」（或切到 `config.yml` 模式并填写配置）；
-   - 「启用隧道」打勾 → **保存并应用**。
+   - 「启用并开机自启」打勾 → **保存并应用**。
 3. **LuCI → 升级**：点「检查最新版本」→「升级到最新版（stable）」。首次安装也走这个按钮（二进制不随包分发，约 38 MB）。
 4. **LuCI → 状态**：确认 `● 运行中`，查看版本。升级日志可在「升级」页查看。
 
@@ -233,7 +235,6 @@ LuCI「升级」按钮
 | | `mode` | `token` | `token` / `config` |
 | | `protocol` | `auto` | `auto` / `quic` / `http2` |
 | | `loglevel` | `info` | 日志级别 |
-| | `metrics_addr` | 空 | 如 `127.0.0.1:20241` |
 | | `tune_rmem` | `1` | 设置 `net.core.rmem_max` |
 | | `config_file` | `/etc/cloudflared/config.yml` | 本地配置路径 |
 | `update` | `channel` | `stable` | `stable` / `preview` / `pinned` |
@@ -281,7 +282,7 @@ logread -e cloudflared-update
 | 检查更新失败 | `curl -fsSL https://api.github.com/repos/cloudflare/cloudflared/releases/latest`；未认证 API 限流 60 次/小时，可填 GitHub Token |
 | 一直卡在「正在下载」/ 下载失败 | 设备到 GitHub Release CDN 不通：① 直接装对应架构的离线包（推荐）；② 在「设置 → 升级设置 → 下载镜像」填 `https://gh-proxy.com/` 等前缀。升级页会显示当前下载源 |
 | 装了架构包但没有二进制 | `uname -m` 与包架构不匹配，`postinst` 主动删除了内置二进制；`logread -e cloudflared` 有记录，换对应架构的包重装即可 |
-| 下载成功但服务不运行 | 看 `logread`；Token 是否粘贴、config.yml 是否填了 `tunnel:`、是否点了「启用隧道」 |
+| 下载成功但服务不运行 | 看 `logread`；Token 是否粘贴、config.yml 是否填了 `tunnel:`、是否点了「启用并开机自启」 |
 | 提示架构不支持 | 官方没有 mips/riscv 二进制；确认 `uname -m` 与 `arch_override` |
 | 空间/内存不足 | 升级器会保留旧版本并写明缺多少 KB；清理 flash 或改用外置存储后重试 |
 | 升级后异常 | 升级页「回滚到上一版本」，或 `cloudflared-ctl rollback` |
