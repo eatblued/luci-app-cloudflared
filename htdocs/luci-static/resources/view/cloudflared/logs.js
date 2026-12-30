@@ -39,7 +39,7 @@ const template = `<style>
 <div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">警告</button><button type="button">错误</button></div>
 <input id="cf-search" type="search" aria-label="搜索运行日志" placeholder="搜索日志"></div>
 <div id="cf-feedback" role="status"></div>
-<div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div><small class="cf-log-note">存储位置　/tmp/cloudflared.log · 每份 2 MiB，保留 3 份，重启清空</small></div>`;
+<div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div><small class="cf-log-note">存储位置　/tmp/cloudflared.log</small></div>`;
 
 function parse(line) {
 	const parts=line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (INF|DBG|WRN|ERR|FTL) (.*)$/);

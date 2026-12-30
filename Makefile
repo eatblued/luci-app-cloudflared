@@ -15,7 +15,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-cloudflared-tk
 PKG_VERSION:=1.1.0
-PKG_RELEASE:=10
+PKG_RELEASE:=11
 PKGARCH:=all
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=Lancenas <183653181@qq.com>
