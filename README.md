@@ -1,5 +1,7 @@
 # luci-app-cloudflared-tk
 
+Tunnel output goes only to /tmp/cloudflared.log (0600, 2 MiB per file, two backups, cleared on reboot). Use cloudflared-ctl runtime-log to view the most recent 200 lines.
+
 OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r9) · [安装说明](README.zh-CN.md)
 
 r9 puts severity before time, refreshes logs every ten seconds and keeps the process ID internal to health checks.

@@ -1,5 +1,7 @@
 # luci-app-cloudflared-tk
 
+隧道输出仅写入 /tmp/cloudflared.log，权限 0600，每份 2 MiB，保留两份轮转备份，重启清空。使用 cloudflared-ctl runtime-log 查看最近 200 行。
+
 [下载 TK APK 和 SHA256SUMS](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r9)
 
 r9 将日志级别移到时间前，每 10 秒刷新。状态页移除进程号，健康检查继续在内部校验进程。
@@ -286,7 +288,7 @@ logread -e cloudflared-update
 | 检查更新失败 | `curl -fsSL https://api.github.com/repos/cloudflare/cloudflared/releases/latest`；未认证 API 限流 60 次/小时，可填 GitHub Token |
 | 一直卡在「正在下载」/ 下载失败 | 设备到 GitHub Release CDN 不通：① 直接装对应架构的离线包（推荐）；② 在「设置 → 升级设置 → 下载镜像」填 `https://gh-proxy.com/` 等前缀。升级页会显示当前下载源 |
 | 装了架构包但没有二进制 | `uname -m` 与包架构不匹配，`postinst` 主动删除了内置二进制；`logread -e cloudflared` 有记录，换对应架构的包重装即可 |
-| 下载成功但服务不运行 | 看 `logread`；Token 是否粘贴、config.yml 是否填了 `tunnel:`、是否点了「启用并开机自启」 |
+| 下载成功但服务不运行 | 看 `cloudflared-ctl runtime-log`；Token 是否粘贴、config.yml 是否填了 `tunnel:`、是否点了「启用并开机自启」 |
 | 提示架构不支持 | 官方没有 mips/riscv 二进制；确认 `uname -m` 与 `arch_override` |
 | 空间/内存不足 | 升级器会保留旧版本并写明缺多少 KB；清理 flash 或改用外置存储后重试 |
 | 升级后异常 | 升级页「回滚到上一版本」，或 `cloudflared-ctl rollback` |

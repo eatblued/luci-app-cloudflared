@@ -48,15 +48,15 @@ tune=0
 start_service
 test -z "$written"
 test "$policy" = "respawn 3600 30 0"
-test "$actual" = '/bin/sh tunnel --no-autoupdate --edge-ip-version auto --ha-connections 4 --loglevel info run --token-file Makefile'
+test "$actual" = '/usr/sbin/cloudflared-ctl run-logged tunnel --no-autoupdate --edge-ip-version auto --ha-connections 4 --loglevel info run --token-file Makefile'
 count=2
 for edge in 4 6; do
 	mode=config
 	start_service
-	test "$actual" = "/bin/sh tunnel --no-autoupdate --edge-ip-version $edge --ha-connections 2 --loglevel info --config README.md run"
+	test "$actual" = "/usr/sbin/cloudflared-ctl run-logged tunnel --no-autoupdate --edge-ip-version $edge --ha-connections 2 --loglevel info --config README.md run"
 	mode=token
 	start_service
-	test "$actual" = "/bin/sh tunnel --no-autoupdate --edge-ip-version $edge --ha-connections 2 --loglevel info run --token-file Makefile"
+	test "$actual" = "/usr/sbin/cloudflared-ctl run-logged tunnel --no-autoupdate --edge-ip-version $edge --ha-connections 2 --loglevel info run --token-file Makefile"
 done
 for count in 0 01 -1 abc 1.5; do
 	if start_service; then exit 1; fi

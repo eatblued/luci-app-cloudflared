@@ -431,20 +431,56 @@ cmd_check() {
 		"$(json_quote "$ARCH")" "$(json_quote "$_old")" "$_avail" "$(date +%s)"
 }
 
-# Match OpenWrt syslog tags, never arbitrary mentions in another service's text.
-cmd_runtime_log() {
-	_log=$(logread 2>/dev/null) || return 1
-	printf '%s\n' "$_log" | awk '
-		$6 ~ /^[a-z0-9]+\.[a-z]+$/ && ($7 ~ /^cloudflared(\[[0-9]+\])?:$/ ||
-			($7 ~ /^procd(\[[0-9]+\])?:$/ && $8=="Instance" && $9 ~ /^cloudflared::/)) {
-			msg=tolower($0)
-			if (msg ~ /token|authorization|cookie|password|credential|secret|bearer|private.key|headers?[:=]|[?][^ ]*=/) {
-				print $1,$2,$3,$4,$5,$6,$7,"[敏感内容已隐藏]"
-			} else {
-				gsub(/[[:cntrl:]]/, " ")
-				print substr($0,1,1600)
+# One pipe for both streams. exec keeps the tunnel PID visible to procd.
+RUNTIME_LOG=/tmp/cloudflared.log
+write_runtime_log() {
+	umask 077
+	size=0
+	if [ -f "$RUNTIME_LOG" ]; then
+		size=$(wc -c < "$RUNTIME_LOG")
+	fi
+	LC_ALL=C awk -v size="$size" -v file="$RUNTIME_LOG" '
+		NF {
+			gsub(/[[:cntrl:]]/, " ")
+			level="INF"
+			sub(/^[0-9-]+T[0-9:.+Z-]+ +/, "")
+			if ($1 ~ /^(INF|DBG|WRN|ERR|FTL)$/) {
+				level=$1
+				sub(/^[A-Z]+ +/, "")
 			}
-		}' | tail -n 200
+			if (tolower($0) ~ /token|authorization|cookie|password|credential|secret|bearer|private.key|headers?[:=]|[?][^ ]*=/)
+				$0="[敏感内容已隐藏]"
+			line=strftime("%Y-%m-%d %H:%M:%S") " " level " " substr($0,1,1600)
+			n=length(line)+1
+			if (size+n>2097152) {
+				close(file)
+				if (system("if test -f " file ".1; then mv -f " file ".1 " file ".2 || exit 1; fi; mv -f " file " " file ".1")!=0) next
+				size=0
+			}
+			print line >> file
+			fflush(file)
+			size+=n
+		}'
+}
+
+run_logged() {
+	for f in "$RUNTIME_LOG" "$RUNTIME_LOG.1" "$RUNTIME_LOG.2"; do
+		[ ! -L "$f" ] && { [ ! -e "$f" ] || [ -f "$f" ]; } || return 1
+	done
+	umask 077
+	dir=$(mktemp -d "$RUN_DIR/pipe.XXXXXX") || return 1
+	mkfifo "$dir/out" || { rmdir "$dir"; return 1; }
+	write_runtime_log < "$dir/out" &
+	exec 3>"$dir/out"
+	rm -f "$dir/out"
+	rmdir "$dir"
+	exec "$BIN" "$@" >&3 2>&1 3>&-
+}
+
+cmd_runtime_log() {
+	for f in "$RUNTIME_LOG.2" "$RUNTIME_LOG.1" "$RUNTIME_LOG"; do
+		[ -f "$f" ] && [ ! -L "$f" ] && tail -n 200 "$f"
+	done | tail -n 200
 }
 
 cmd_log() {
@@ -723,6 +759,7 @@ case "${1:-status}" in
 	status)       cmd_status ;;
 	check)        shift; cmd_check "$@" ;;
 	log)          cmd_log ;;
+	run-logged) shift; run_logged "$@" || exit 1 ;;
 	runtime-log)  cmd_runtime_log || exit 1 ;;
 	start-update) shift; cmd_start_update "$@" ;;
 	update-run)   shift; cmd_update_run "$@" ;;

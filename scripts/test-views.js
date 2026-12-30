@@ -27,7 +27,7 @@ const fs={read:async()=>'',write:async(...a)=>writes.push(a),exec_direct:async(_
 	calls.push(args[0]);
 	if(args[0]==='status')return data;
 	if(args[0]==='check')return {ok:true,tag:'1.2.4',update_available:1};
-	if(args[0]==='runtime-log')return ['INF Online','WRN Retrying','ERR <img src=x>'].map(m=>'Tue Dec 29 15:42:03 2026 daemon.err cloudflared[42]: 2026-12-29T07:42:03Z '+m).join(String.fromCharCode(10));
+	if(args[0]==='runtime-log')return ['INF Online','WRN Retrying','ERR <img src=x>'].map(m=>'2026-12-29 15:42:03 '+m).join(String.fromCharCode(10));
 	if(args[0]==='log')return 'example';
 	if(args[0]==='stop')data.running=0;
 	return {ok:true};

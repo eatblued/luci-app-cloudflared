@@ -14,15 +14,15 @@ const template = `<style>
 #view .cf-output small{color:var(--muted);font-size:13px}
 #view .cf-edit .cf-filter{border-top:1px solid var(--border-muted,#8883)}
 #view .cf-stream{overflow:auto;max-height:58vh;padding-bottom:10px;scrollbar-width:thin}
-#view .cf-entry{display:grid;grid-template-columns:44px 70px minmax(0,1fr);gap:2px 9px;align-items:start;padding:5px 0;border-top:1px solid #8882;font:13px/19px ui-monospace,monospace;overflow-wrap:anywhere}
-#view .cf-entry time{color:var(--muted)}
+#view .cf-entry{display:grid;grid-template-columns:44px max-content minmax(0,1fr);gap:2px 9px;align-items:start;padding:5px 0;border-top:1px solid #8882;font:13px/19px ui-monospace,monospace;overflow-wrap:anywhere}
+#view .cf-entry time{color:var(--muted);min-width:8ch;white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}
 #view .cf-entry b{color:var(--green);font:500 12px/19px system-ui;text-align:center;border-radius:6px;background:#12ab8315}
 #view .cf-entry.warn b{color:light-dark(#985600,#ffbf62);background:#f2a32720}
 #view .cf-entry.error b{color:light-dark(#b42c43,#ff8997);background:#e14d601a}
 #view #cf-search{width:min(100%,270px)}
 
 #view #cf-feedback{color:var(--muted);font-size:13px;padding-bottom:8px}
-@media(max-width:600px){#view .cf-entry{grid-template-columns:44px 70px 1fr;gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
+@media(max-width:600px){#view .cf-entry{grid-template-columns:44px max-content minmax(0,1fr);gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
 </style>
 <div class="panel">
 <div class="row cf-log-row"><h2><i data-i="log"></i>运行日志</h2>
@@ -39,15 +39,13 @@ const template = `<style>
 <div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">警告</button><button type="button">错误</button></div>
 <input id="cf-search" type="search" aria-label="搜索运行日志" placeholder="搜索日志"></div>
 <div id="cf-feedback" role="status"></div>
-<div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div></div>`;
+<div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div><small class="cf-log-note">存储位置　/tmp/cloudflared.log · 每份 2 MiB，保留 3 份，重启清空</small></div>`;
 
 function parse(line) {
-	const parts=line.match(/^(.+? )(\d\d:\d\d:\d\d) (\d{4}) (\S+) \S+:\s*(.*)$/);
-	const msg=parts?parts[5]:line;
-	const marker=msg.match(/^(?:\S+T\S+\s+)?(INF|WRN|ERR|DBG|FTL)\s+/);
-	const severity=marker?marker[1]:parts?parts[4].split('.').pop():'info';
-	const level=/^(ERR|FTL|err|crit|alert|emerg)$/.test(severity)?2:/^(WRN|warn|warning)$/.test(severity)?1:0;
-	return {line,level,label:severity==='DBG'||severity==='debug'?'调试':severity==='FTL'?'致命':['信息','警告','错误'][level],time:parts?parts[2]:'—',message:marker?msg.slice(marker[0].length):msg};
+	const parts=line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (INF|DBG|WRN|ERR|FTL) (.*)$/);
+	const severity=parts?parts[3]:'INF';
+	const level=/^(ERR|FTL)$/.test(severity)?2:severity==='WRN'?1:0;
+	return {line,level,label:severity==='DBG'?'调试':severity==='FTL'?'致命':['信息','警告','错误'][level],time:parts?parts[2]:'—',message:parts?parts[4]:line};
 }
 
 return view.extend({
@@ -87,7 +85,7 @@ return view.extend({
 			const top=stream.scrollTop;
 			stream.replaceChildren(...shown.map(e=>{
 				const row=E('div',{class:'cf-entry '+['info','warn','error'][e.level]});
-				const time=E('time',{title:e.line.slice(0,24)}),tag=E('b'),message=E('span');
+				const time=E('time',{title:e.line.slice(0,19)}),tag=E('b'),message=E('span');
 				time.textContent=e.time;
 				tag.textContent=e.label;
 				message.textContent=e.message;
