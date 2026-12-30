@@ -1,6 +1,8 @@
 # luci-app-cloudflared-tk
 
-OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r8) · [安装说明](README.zh-CN.md)
+OpenWrt 25.12.7 · [Download TK APK](https://github.com/eatblued/luci-app-cloudflared/releases/tag/tk-1.1.0-r9) · [安装说明](README.zh-CN.md)
+
+r9 puts severity before time, refreshes logs every ten seconds and keeps the process ID internal to health checks.
 
 r8 reduces single-line log rows to 30 px and tightens toolbar spacing.
 

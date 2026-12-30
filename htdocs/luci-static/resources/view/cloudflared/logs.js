@@ -14,7 +14,7 @@ const template = `<style>
 #view .cf-output small{color:var(--muted);font-size:13px}
 #view .cf-edit .cf-filter{border-top:1px solid var(--border-muted,#8883)}
 #view .cf-stream{overflow:auto;max-height:58vh;padding-bottom:10px;scrollbar-width:thin}
-#view .cf-entry{display:grid;grid-template-columns:70px 44px minmax(0,1fr);gap:2px 9px;align-items:start;padding:5px 0;border-top:1px solid #8882;font:13px/19px ui-monospace,monospace;overflow-wrap:anywhere}
+#view .cf-entry{display:grid;grid-template-columns:44px 70px minmax(0,1fr);gap:2px 9px;align-items:start;padding:5px 0;border-top:1px solid #8882;font:13px/19px ui-monospace,monospace;overflow-wrap:anywhere}
 #view .cf-entry time{color:var(--muted)}
 #view .cf-entry b{color:var(--green);font:500 12px/19px system-ui;text-align:center;border-radius:6px;background:#12ab8315}
 #view .cf-entry.warn b{color:light-dark(#985600,#ffbf62);background:#f2a32720}
@@ -22,7 +22,7 @@ const template = `<style>
 #view #cf-search{width:min(100%,270px)}
 
 #view #cf-feedback{color:var(--muted);font-size:13px;padding-bottom:8px}
-@media(max-width:600px){#view .cf-entry{grid-template-columns:70px 44px 1fr;gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
+@media(max-width:600px){#view .cf-entry{grid-template-columns:44px 70px 1fr;gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
 </style>
 <div class="panel">
 <div class="row cf-log-row"><h2><i data-i="log"></i>运行日志</h2>
@@ -91,7 +91,7 @@ return view.extend({
 				time.textContent=e.time;
 				tag.textContent=e.label;
 				message.textContent=e.message;
-				row.append(time,tag,message);
+				row.append(tag,time,message);
 				return row;
 			}));
 			stream.scrollTop=top;
@@ -124,7 +124,7 @@ return view.extend({
 		});
 		apply(data);
 		this._pollFn=()=>auto.checked&&!document.hidden&&stream.scrollTop===0?update():null;
-		poll.add(this._pollFn,5);
+		poll.add(this._pollFn,10);
 		return root;
 	},
 	unload(){if(this._pollFn)poll.remove(this._pollFn);}

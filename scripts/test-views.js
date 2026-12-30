@@ -22,7 +22,7 @@ const calls=[],writes=[],changes=[];
 let applied=0;
 const uci={load:async()=>{},get:(_,s,k)=>values[s][k],set:(_,s,k,v)=>{changes.push(k);values[s][k]=v},save:async()=>{}};
 const ui={changes:{apply(){applied++}},addNotification(){}};
-const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,pid:'123',arch:'amd64',token_set:1,mode:'token',enabled:1};
+const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,arch:'amd64',token_set:1,mode:'token',enabled:1};
 const fs={read:async()=>'',write:async(...a)=>writes.push(a),exec_direct:async(_,args)=>{
 	calls.push(args[0]);
 	if(args[0]==='status')return data;
@@ -41,7 +41,7 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 (async()=>{
 	if(location.search){await show(location.search.slice(1));return}
 	await show('status');
-	assert(!calls.includes('log') && document.querySelector('.cf-pid').textContent==='PID 123','status');
+	assert(!calls.includes('log') && !document.querySelector('.cf-pid') && !document.querySelector('.cf-state').textContent.includes('PID'),'status');
 	const status=()=>document.querySelector('.cf-status').textContent;
 	assert(status()==='已连接 · 4/4','ready');
 	for(const [n,text] of [[2,'部分连接 · 2/4'],[0,'正在连接 · 0/4'],[null,'运行中 · 健康状态未知']]){
@@ -59,6 +59,7 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	assert(Array.from($('loglevel').options,o=>o.value).join(',')==='debug,info,warn,error,fatal','core values');
 	assert(document.querySelectorAll('.cf-entry').length===3 && !document.querySelector('#cf-stream img'),'safe log text');
 	assert(document.querySelector('.cf-entry.info span').textContent==='Online','prefer core severity');
+	assert(document.querySelector('.cf-entry.info > b:first-child + time + span'),'severity before time');
 	assert(document.querySelector(".cf-entry.info").offsetHeight===30,"compact log height");
 	$('level').children[1].click();
 	assert($('stream').children.length===1 && $('stream').textContent.includes('Retrying'),'warning filter');

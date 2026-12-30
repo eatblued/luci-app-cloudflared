@@ -17,8 +17,6 @@ const css = `
 .cf-panel[data-live=yes] .cf-dot{background:#17b67e;box-shadow:0 0 0 4px #17b67e1a}
 .cf-panel[data-live=wait] .cf-dot{background:#e5a127;box-shadow:0 0 0 4px #e5a1271a}
 .cf-panel .cf-state{flex-wrap:wrap}
-.cf-panel .cf-pid{color:var(--muted);opacity:.8;font-size:13px;font-variant-numeric:tabular-nums}
-.cf-panel .cf-pid:not(:empty){padding-left:11px;border-left:1px solid var(--border-strong,#ccc);line-height:13px;margin-left:2px}
 .cf-panel .cf-buttons{gap:10px}
 .cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 17px;height:38px;min-width:90px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500}
 .cf-panel button:hover{background:var(--surface-muted,#8881)}
@@ -51,7 +49,7 @@ return view.extend({
 	},
 	render: function(data) {
 		const box=(name,children)=>E('div',{'class':'cf-'+name},children);
-		const state=box('status'), pid=box('pid'), values={};
+		const state=box('status'), values={};
 		const paths={
 			restart:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
 			stop:'M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1Z',
@@ -76,7 +74,7 @@ return view.extend({
 			box('head',[
 				box('flex',[
 					box('logo',[icon('M7 18a5 5 0 1 1 .4-10A7 7 0 0 1 20 11a3.5 3.5 0 0 1-1.5 7H7ZM8 14h8m-3-3 3 3-3 3',32)]),
-					box('identity',[box('name','Cloudflared'),box('state',[box('dot'),state,pid])])
+					box('identity',[box('name','Cloudflared'),box('state',[box('dot'),state])])
 				]),
 				box('buttons',[restart,toggle])
 			]),
@@ -105,7 +103,6 @@ return view.extend({
 			} else if (known) label=allowed?_('已停止'):_('隧道已禁用');
 			panel.dataset.live=tone;
 			state.textContent=label;
-			pid.textContent=live && s.pid?'PID '+s.pid:'';
 			restart.hidden=!(live || waiting) || !allowed;
 			toggle.hidden=!known;
 			if (L.hasViewPermission() === false) restart.hidden=toggle.hidden=true;

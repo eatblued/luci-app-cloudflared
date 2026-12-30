@@ -334,10 +334,6 @@ installed_version() {
 	"$BIN" --version 2>/dev/null | awk '{print $3; exit}'
 }
 
-pid_of() {
-	pidof cloudflared 2>/dev/null | awk '{print $1}'
-}
-
 # ---------------------------------------------------------------- commands
 
 # Only contact a numeric listener owned by our procd instance. Never follow
@@ -405,7 +401,7 @@ cmd_status() {
 
 	printf '{'
 	tunnel_health
-	printf '"ok":true,"running":%s,"pid":%s,"enabled":%s,"version":%s,"backup_version":%s,' "$_running" "$(json_quote "$_pid")" "$_enabled" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
+	printf '"ok":true,"running":%s,"enabled":%s,"version":%s,"backup_version":%s,' "$_running" "$_enabled" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
 	_checked=$(cache_num checked); [ -n "$_checked" ] || _checked=0
 	_lsize=$(cache_num size); [ -n "$_lsize" ] || _lsize=0
 	printf '"latest":%s,"latest_checked":%s,"latest_size":%s,"latest_digest":%s,' \
