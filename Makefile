@@ -15,7 +15,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-cloudflared-tk
 PKG_VERSION:=1.1.0
-PKG_RELEASE:=12
+PKG_RELEASE:=13
 PKG_BUILD_DEPENDS:=luci-base/host
 PKGARCH:=all
 PKG_LICENSE:=MIT

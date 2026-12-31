@@ -8,9 +8,6 @@ msgstr "接入协议"
 msgid "Core version"
 msgstr "核心版本"
 
-msgid "Start on boot"
-msgstr "开机自启"
-
 msgid "Connection lost"
 msgstr "连接中断"
 

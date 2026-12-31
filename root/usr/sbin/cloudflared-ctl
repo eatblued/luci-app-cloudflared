@@ -422,11 +422,6 @@ cmd_status() {
 	_ver=$(installed_version)
 	_bak=''
 	[ -x "$BACKUP" ] && _bak=$("$BACKUP" --version 2>/dev/null | awk '{print $3; exit}')
-	if [ -x /etc/init.d/cloudflared ] && /etc/init.d/cloudflared enabled >/dev/null 2>&1; then
-		_enabled=1
-	else
-		_enabled=0
-	fi
 	if [ -s "$TOKEN_FILE" ]; then _token=1; else _token=0; fi
 	CONFIG_FILE=$(uci_val main config_file /etc/cloudflared/config.yml)
 	if [ -f "$CONFIG_FILE" ] && [ -s "$CONFIG_FILE" ]; then _conf=1; else _conf=0; fi
@@ -440,7 +435,7 @@ cmd_status() {
 
 	printf '{'
 	tunnel_health
-	printf '"ok":true,"running":%s,"enabled":%s,"version":%s,"backup_version":%s,' "$_running" "$_enabled" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
+	printf '"ok":true,"running":%s,"version":%s,"backup_version":%s,' "$_running" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
 	_checked=$(cache_num checked); [ -n "$_checked" ] || _checked=0
 	_lsize=$(cache_num size); [ -n "$_lsize" ] || _lsize=0
 	printf '"latest":%s,"latest_checked":%s,"latest_size":%s,"latest_digest":%s,' \

@@ -24,11 +24,12 @@ const css = `
 .cf-panel button[data-action=stop]:hover{background:#e34a5010;color:#e24b54;border-color:#e24b5460}
 .cf-panel button[hidden]{display:none}
 .cf-panel button:disabled{opacity:.55;cursor:wait}
-.cf-panel .cf-grid{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:21px;margin-top:22px}
+.cf-panel .cf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-top:21px;margin-top:22px}
 .cf-panel .cf-cell:not(:first-child){border-left:1px solid var(--line);padding-left:clamp(18px,3.5cqw,52px)}
 .cf-panel .cf-label{gap:7px;font-size:13px;line-height:20px;color:var(--muted);opacity:.87}
 .cf-panel .cf-value{font-size:16px;font-weight:550;line-height:23px;margin-top:6px;font-variant-numeric:tabular-nums}
-@container(max-width:620px){.cf-panel .cf-grid{grid-template-columns:repeat(2,1fr);row-gap:22px}.cf-panel .cf-cell:nth-child(odd){padding:0;border:none}.cf-panel .cf-cell:nth-child(even){padding-left:20px}}
+@container(max-width:490px){.cf-panel .cf-cell:not(:first-child){padding-left:9px}.cf-panel .cf-value{font-size:14px;overflow-wrap:anywhere}.cf-panel .cf-label{font-size:12px;gap:5px}}
+@container(max-width:350px){.cf-panel .cf-label svg{display:none}.cf-panel .cf-grid{grid-template-columns:1.1fr 1fr 1fr}.cf-panel .cf-value{font-size:13px}}
 @container(max-width:440px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1}.cf-panel .cf-flex{gap:12px}}
 @media(max-width:520px){.cf-panel{padding:20px}}
 `;
@@ -56,7 +57,7 @@ return view.extend({
 			start:'M6 4l13 8-13 8Z',settings:'M4 12h16m-7-7 7 7-7 7'
 		};
 		const labels={start:_('启动'),stop:_('停止'),restart:_('重启'),settings:_('前往设置')};
-		let busy=false;
+		let busy=false, failedStart=false;
 		const restart=E('button',{type:'button',click:()=>act('restart')});
 		const toggle=E('button',{type:'button',click:()=>act(toggle.dataset.action)});
 		function button(el,action) {
@@ -81,17 +82,17 @@ return view.extend({
 			box('grid',[
 				cell('version',_('Core version'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'),
 				cell('transport',_('Transport protocol'),'M4 6h15l-3-3m3 3-3 3M20 18H5l3-3m-3 3 3 3'),
-				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'),
-				cell('boot',_('Start on boot'),'M12 2v10M6 5a9 9 0 1 0 12 0')
+				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20')
 			])
 		]);
 		function draw(s) {
-			const allowed=uci.get('cloudflared','main','enabled')==='1';
+
 			const known=!!(s && s.ok), live=known && !!s.running;
 			const waiting=known && !live && !!s.retrying;
 			const count=live && Number.isInteger(s.ready) && s.ready>=0;
 			const ratio=count?' · '+s.ready+'/'+s.target:'';
 			let label=_('状态未知'), tone='no';
+			if (live || waiting) failedStart=false;
 			if (live) {
 				if (!count) label=_('运行中 · 健康状态未知');
 				else if (!s.ready) label=_('正在连接')+ratio;
@@ -100,21 +101,22 @@ return view.extend({
 				tone=count && s.ready>=s.target?'yes':'wait';
 			} else if (waiting) {
 				label=_('等待重连'); tone='wait';
-			} else if (known) label=allowed?_('已停止'):_('隧道已禁用');
+			} else if (known) label=_('已停止');
 			panel.dataset.live=tone;
 			state.textContent=label;
-			restart.hidden=!(live || waiting) || !allowed;
+			restart.hidden=!(live || waiting);
 			toggle.hidden=!known;
 			if (L.hasViewPermission() === false) restart.hidden=toggle.hidden=true;
-			button(toggle, (live || waiting)?'stop':allowed?'start':'settings');
+			const missing=known && (s.mode==='config'?!s.config_valid:!s.token_set);
+			button(toggle, (live || waiting)?'stop':(missing || failedStart)?'settings':'start');
 			values.version.textContent=known?s.version||_('未安装'):'—';
 			const proto=uci.get('cloudflared','main','protocol'), ip=uci.get('cloudflared','main','edge_ip_version');
 			const configured=x=>x+'（配置）';
 			values.transport.textContent=live && s.ready && s.transport || configured(({quic:'QUIC',http2:'HTTP/2'})[proto]||'自动');
 			values.family.textContent=live && s.ready && s.family || configured(({4:'IPv4',6:'IPv6'})[ip]||'自动');
-			if(known && !live && allowed && (s.mode==='config'?!s.config_valid:!s.token_set))
+			if(missing && !live && !waiting)
 				state.textContent=s.mode==='config'?_('Configuration missing'):_('Token missing');
-			values.boot.textContent=!known?'—':s.enabled && allowed?_('已开启'):_('已关闭');
+
 		}
 		let snapshot=data[0], polling=false;
 		async function refresh(full=false) {
@@ -131,7 +133,15 @@ return view.extend({
 			if(busy) return;
 			if(action==='settings') { location.href=L.url('admin/services/cloudflared/settings'); return; }
 			busy=restart.disabled=toggle.disabled=true;
-			try { await cf.service(action); await refresh(true); }
+			try {
+				await cf.service(action);
+				await refresh(true);
+				if (action==='start' && snapshot?.ok && !snapshot.running && !snapshot.retrying) {
+					failedStart=true;
+					draw(snapshot);
+					cf.notify(_('隧道未启动，请检查设置和日志。'),'warning');
+				}
+			}
 			catch(err) { cf.notify(String(err),'error'); }
 			finally { busy=restart.disabled=toggle.disabled=false; }
 		}
