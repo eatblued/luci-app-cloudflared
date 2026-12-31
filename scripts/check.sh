@@ -68,3 +68,4 @@ printf '\nAll static checks passed.\n'
 sh scripts/test-health.sh
 sh scripts/test-tunnel-args.sh
 sh scripts/test-runtime-log.sh
+sh scripts/test-recovery.sh

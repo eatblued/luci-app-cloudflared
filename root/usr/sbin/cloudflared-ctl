@@ -379,6 +379,44 @@ tunnel_health() {
 }
 
 
+# Keep the overview poll independent of version checks and upgrade state.
+cmd_health() {
+	printf '{'
+	tunnel_health
+	printf '"ok":true,"running":%s,' "$_running"
+	protocol=''; family=''
+	if [ "$_running" = 1 ] && [ -r "$RUN_DIR/transport" ]; then
+		read -r owner protocol family < "$RUN_DIR/transport" 2>/dev/null || owner=''
+		if [ "$owner" != "$_pid" ]; then protocol=''; family=''; fi
+	fi
+	case "$protocol" in QUIC|HTTP/2) ;; *) protocol='';; esac
+	case "$family" in IPv4|IPv6) ;; *) family='';; esac
+	printf '"transport":"%s","family":"%s"}\n' "$protocol" "$family"
+}
+
+# Require six consecutive confirmed zero counts. A failed health read
+# is unknown, not an outage. Only terminate the exact supervised process.
+watch_tunnel() {
+	local pid="$1" zeros=0 now last count
+	while sleep 30; do
+		[ "$(cat /proc/$pid/comm 2>/dev/null)" = cloudflared ] || return 0
+		count=$(ready_count "$pid") || count=unknown
+		if [ "$count" != 0 ]; then zeros=0; continue; fi
+		zeros=$((zeros+1))
+		[ "$zeros" -ge 6 ] || continue
+		{ ip -4 route show default; ip -6 route show default; } | grep -q '^default ' || continue
+		now=$(cut -d. -f1 /proc/uptime)
+		last=$(cat "$RUN_DIR/recovery" 2>/dev/null || echo 0)
+		[ "$last" = 0 ] || [ "$((now-last))" -ge 900 ] || continue
+		[ "$(uci_val main enabled 0)" = 1 ] || continue
+		[ "$(ubus call service list '{"name":"cloudflared"}' | jsonfilter -e '@.cloudflared.instances.instance1.pid')" = "$pid" ] || return 0
+		[ "$(ready_count "$pid")" = 0 ] || continue
+		echo "$now" > "$RUN_DIR/recovery" || continue
+		kill -TERM "$pid"
+		return 0
+	done
+}
+
 cmd_status() {
 	mkdir_run
 	_ver=$(installed_version)
@@ -390,7 +428,8 @@ cmd_status() {
 		_enabled=0
 	fi
 	if [ -s "$TOKEN_FILE" ]; then _token=1; else _token=0; fi
-	if [ -s "$CONFIG_FILE" ]; then _conf=1; else _conf=0; fi
+	CONFIG_FILE=$(uci_val main config_file /etc/cloudflared/config.yml)
+	if [ -f "$CONFIG_FILE" ] && [ -s "$CONFIG_FILE" ]; then _conf=1; else _conf=0; fi
 	if [ "$_conf" = '1' ] && grep -Eq '^[[:space:]]*tunnel:[[:space:]]*[^#[:space:]]' "$CONFIG_FILE"; then
 		_confvalid=1
 	else
@@ -439,6 +478,7 @@ write_runtime_log() {
 	if [ -f "$RUNTIME_LOG" ]; then
 		size=$(wc -c < "$RUNTIME_LOG")
 	fi
+	export CF_OWNER CF_STATE
 	LC_ALL=C awk -v size="$size" -v file="$RUNTIME_LOG" '
 		NF {
 			gsub(/[[:cntrl:]]/, " ")
@@ -450,6 +490,11 @@ write_runtime_log() {
 			}
 			if (tolower($0) ~ /token|authorization|cookie|password|credential|secret|bearer|private.key|headers?[:=]|[?][^ ]*=/)
 				$0="[敏感内容已隐藏]"
+			if (ENVIRON["CF_OWNER"] && /Registered tunnel connection/ && / protocol=(quic|http2)( |$)/ && / ip=[0-9a-fA-F.:]+( |$)/) {
+				state=ENVIRON["CF_STATE"]
+				print ENVIRON["CF_OWNER"], (/ protocol=quic/?"QUIC":"HTTP/2"), (/ ip=[0-9a-fA-F]*:/?"IPv6":"IPv4") > state
+				close(state)
+			}
 			line=strftime("%Y-%m-%d %H:%M:%S") " " level " " substr($0,1,1600)
 			n=length(line)+1
 			if (size+n>2097152) {
@@ -470,7 +515,10 @@ run_logged() {
 	umask 077
 	dir=$(mktemp -d "$RUN_DIR/pipe.XXXXXX") || return 1
 	mkfifo "$dir/out" || { rmdir "$dir"; return 1; }
-	write_runtime_log < "$dir/out" &
+	if [ "$BIN" = /usr/sbin/cloudflared ]; then
+		watch_tunnel "$$" </dev/null >/dev/null 2>&1 &
+	fi
+	CF_OWNER=$$ CF_STATE="$RUN_DIR/transport" write_runtime_log < "$dir/out" &
 	exec 3>"$dir/out"
 	rm -f "$dir/out"
 	rmdir "$dir"
@@ -757,6 +805,7 @@ EOF
 
 case "${1:-status}" in
 	status)       cmd_status ;;
+	health)       cmd_health ;;
 	check)        shift; cmd_check "$@" ;;
 	log)          cmd_log ;;
 	run-logged) shift; run_logged "$@" || exit 1 ;;

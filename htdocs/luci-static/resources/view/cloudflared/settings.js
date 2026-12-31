@@ -6,7 +6,7 @@
 'require fs';
 
 const template = `<div class="panel">
-<div class="row"><h2><i data-i="sliders"></i>隧道设置</h2><label class="flex">启用并开机自启<input class="sw" type="checkbox" id="cf-enable" checked></label></div>
+<div class="row"><h2><i data-i="sliders"></i>基础设置</h2><label class="flex">启用并开机自启<input class="sw" type="checkbox" id="cf-enable" checked></label></div>
 <div class="group">
 <div class="field"><span>管理方式</span><div class="seg wide" id="cf-manager" data-choices="Token 远程管理|本地配置"></div></div>
 <div class="field" id="cf-token"><span>隧道 Token</span><div class="well" id="cf-masked"><i data-i="lock"></i><b>••••••••••••</b><small>已保存</small><button type="button" id="cf-change">更换</button></div><div id="cf-replace" class="inline" hidden><input type="password" autocomplete="off" id="cf-secret" aria-label="新的隧道 Token" placeholder="粘贴新的隧道 Token"><button type="button" class="plain" id="cf-cancel">取消</button></div></div>

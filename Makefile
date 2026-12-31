@@ -15,7 +15,8 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-cloudflared-tk
 PKG_VERSION:=1.1.0
-PKG_RELEASE:=11
+PKG_RELEASE:=12
+PKG_BUILD_DEPENDS:=luci-base/host
 PKGARCH:=all
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=Lancenas <183653181@qq.com>
@@ -43,6 +44,11 @@ define Package/$(PKG_NAME)/conffiles
 endef
 
 # No compilation needed, everything is plain shell / JavaScript / JSON.
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+	po2lmo ./po/zh-cn/cloudflared.po $(PKG_BUILD_DIR)/cloudflared.zh-cn.lmo
+endef
+
 define Build/Compile
 endef
 
@@ -103,3 +109,19 @@ exit 0
 endef
 
 $(eval $(call BuildPackage,$(PKG_NAME)))
+
+define Package/luci-i18n-cloudflared-tk-zh-cn
+  SECTION:=luci
+  CATEGORY:=LuCI
+  DEFAULT:=LUCI_LANG_zh_Hans
+  TITLE:=Simplified Chinese translation for luci-app-cloudflared-tk
+  PKGARCH:=all
+  DEPENDS:=luci-app-cloudflared-tk
+endef
+
+define Package/luci-i18n-cloudflared-tk-zh-cn/install
+	$(INSTALL_DIR) $(1)/usr/lib/lua/luci/i18n
+	$(INSTALL_DATA) $(PKG_BUILD_DIR)/cloudflared.zh-cn.lmo $(1)/usr/lib/lua/luci/i18n/cloudflared.zh-cn.lmo
+endef
+
+$(eval $(call BuildPackage,luci-i18n-cloudflared-tk-zh-cn))

@@ -106,7 +106,7 @@ return view.extend({
 		}
 		logPanel.ontoggle=readLog;
 		async function refresh() {
-			if (working || refreshing) return;
+			if (working || refreshing || document.hidden) return;
 			refreshing=true;
 			try {
 				const s=await cf.status();

@@ -23,6 +23,8 @@ const template = `<style>
 
 #view #cf-feedback{color:var(--muted);font-size:13px;padding-bottom:8px}
 @media(max-width:600px){#view .cf-entry{grid-template-columns:44px max-content minmax(0,1fr);gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
+#view button.log-back{background:none;border:none;padding:0 4px;margin-left:6px;min-height:0;height:auto;min-width:0;font-size:12px;color:var(--primary,#9676ed);box-shadow:none}
+#view button.log-back[hidden]{display:none}
 </style>
 <div class="panel">
 <div class="row cf-log-row"><h2><i data-i="log"></i>运行日志</h2>
@@ -36,7 +38,7 @@ const template = `<style>
 <small id="cf-levelHelp" role="status"></small>
 <div class="flex" id="cf-levelActions" hidden><button type="button" data-reset>取消</button><button type="button" class="primary" data-save>保存并应用</button></div>
 </div>
-<div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">警告</button><button type="button">错误</button></div>
+<div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">信息</button><button type="button">警告</button><button type="button">错误</button></div>
 <input id="cf-search" type="search" aria-label="搜索运行日志" placeholder="搜索日志"></div>
 <div id="cf-feedback" role="status"></div>
 <div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div><small class="cf-log-note">存储位置　/tmp/cloudflared.log</small></div>`;
@@ -78,7 +80,7 @@ return view.extend({
 		let entries=[],level=0,failed=false,stamp='';
 		function draw(){
 			const needle=search.value.trim().toLowerCase();
-			const shown=entries.filter(e=>(!level||level===e.level)&&e.line.toLowerCase().includes(needle));
+			const shown=entries.filter(e=>(!level||(level===1?e.label==='信息':level-1===e.level))&&(e.label+' '+e.line).toLowerCase().includes(needle));
 			get('feedback').textContent=(failed?'读取失败，请重试':stamp+' 更新')+
 				(entries.length?' · '+shown.length+' / '+entries.length+' 条 · 最新在前':failed?'':' · 暂无隧道运行日志');
 			if(entries.length && !shown.length) get('feedback').textContent+=' · 没有匹配的日志';
@@ -92,7 +94,7 @@ return view.extend({
 				row.append(tag,time,message);
 				return row;
 			}));
-			stream.scrollTop=top;
+			stream.scrollTop=top;paused();
 		}
 		function apply(text){
 			failed=typeof text!=='string';
@@ -110,12 +112,21 @@ return view.extend({
 		const update=reload.bind(this);
 		refresh.onclick=update;
 		auto.onchange=()=>{if(auto.checked)update();};
-		search.oninput=draw;
+		var topLink = E('button', {type:'button',class:'log-back',hidden:true}, _('Paused · Back to top'));
+		topLink.onclick=function(){ stream.scrollTop=0; paused(); };
+		function paused(){
+			topLink.hidden = stream.scrollTop <= 0;
+			topLink.textContent = auto.checked ? _('Paused · Back to top') : '回顶部';
+			if(!topLink.hidden && !topLink.parentNode) get('feedback').appendChild(topLink);
+		}
+		stream.addEventListener('scroll',paused,{passive:true});
+		auto.addEventListener('change',paused);
+		search.oninput=()=>{stream.scrollTop=0;draw()};
 		const buttons=get('level').querySelectorAll('button');
 		buttons.forEach((b,i)=>{
 			b.setAttribute('aria-pressed',String(i===0));
 			b.onclick=()=>{
-				level=i;
+				level=i;stream.scrollTop=0;
 				buttons.forEach((el,j)=>{el.classList.toggle('active',i===j);el.setAttribute('aria-pressed',String(i===j));});
 				draw();
 			};

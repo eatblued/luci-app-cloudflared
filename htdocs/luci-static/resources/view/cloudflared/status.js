@@ -18,7 +18,7 @@ const css = `
 .cf-panel[data-live=wait] .cf-dot{background:#e5a127;box-shadow:0 0 0 4px #e5a1271a}
 .cf-panel .cf-state{flex-wrap:wrap}
 .cf-panel .cf-buttons{gap:10px}
-.cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 17px;height:38px;min-width:90px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500}
+.cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 17px;height:36px;min-width:90px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500}
 .cf-panel button:hover{background:var(--surface-muted,#8881)}
 .cf-panel button[data-action=start],.cf-panel button[data-action=settings]{color:#fff;background:var(--primary,#8055d9);border-color:transparent}
 .cf-panel button[data-action=stop]:hover{background:#e34a5010;color:#e24b54;border-color:#e24b5460}
@@ -76,13 +76,13 @@ return view.extend({
 					box('logo',[icon('M7 18a5 5 0 1 1 .4-10A7 7 0 0 1 20 11a3.5 3.5 0 0 1-1.5 7H7ZM8 14h8m-3-3 3 3-3 3',32)]),
 					box('identity',[box('name','Cloudflared'),box('state',[box('dot'),state])])
 				]),
-				box('buttons',[restart,toggle])
+				box('buttons',[toggle,restart])
 			]),
 			box('grid',[
-				cell('version',_('核心版本'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'),
-				cell('arch',_('系统架构'),'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3'),
-				cell('token',_('隧道凭据'),'M14 12a6 6 0 1 0-2-2L3 19v3h4v-3h3v-3ZM17 7h.1'),
-				cell('boot',_('开机自启'),'M12 2v10M6 5a9 9 0 1 0 12 0')
+				cell('version',_('Core version'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'),
+				cell('transport',_('Transport protocol'),'M4 6h15l-3-3m3 3-3 3M20 18H5l3-3m-3 3 3 3'),
+				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'),
+				cell('boot',_('Start on boot'),'M12 2v10M6 5a9 9 0 1 0 12 0')
 			])
 		]);
 		function draw(s) {
@@ -108,22 +108,36 @@ return view.extend({
 			if (L.hasViewPermission() === false) restart.hidden=toggle.hidden=true;
 			button(toggle, (live || waiting)?'stop':allowed?'start':'settings');
 			values.version.textContent=known?s.version||_('未安装'):'—';
-			values.arch.textContent=known?s.arch||'—':'—';
-			values.token.textContent=!known?'—':s.mode==='config'?(s.config_valid?'YAML 已配置':'YAML 未配置'):(s.token_set?'Token 已保存':'Token 未设置');
+			const proto=uci.get('cloudflared','main','protocol'), ip=uci.get('cloudflared','main','edge_ip_version');
+			const configured=x=>x+'（配置）';
+			values.transport.textContent=live && s.ready && s.transport || configured(({quic:'QUIC',http2:'HTTP/2'})[proto]||'自动');
+			values.family.textContent=live && s.ready && s.family || configured(({4:'IPv4',6:'IPv6'})[ip]||'自动');
+			if(known && !live && allowed && (s.mode==='config'?!s.config_valid:!s.token_set))
+				state.textContent=s.mode==='config'?_('Configuration missing'):_('Token missing');
 			values.boot.textContent=!known?'—':s.enabled && allowed?_('已开启'):_('已关闭');
 		}
-		const refresh=()=>cf.status().then(draw);
+		let snapshot=data[0], polling=false;
+		async function refresh(full=false) {
+			if(polling) return;
+			polling=true;
+			try {
+				const s=full||!snapshot?.ok ? await cf.status() : await cf.ctl(['health'],'json');
+				if(!s?.ok){draw({});return;}
+				snapshot=Object.assign({},snapshot,s);
+				draw(snapshot);
+			} finally {polling=false;}
+		}
 		async function act(action) {
 			if(busy) return;
 			if(action==='settings') { location.href=L.url('admin/services/cloudflared/settings'); return; }
 			busy=restart.disabled=toggle.disabled=true;
-			try { await cf.service(action); await refresh(); }
+			try { await cf.service(action); await refresh(true); }
 			catch(err) { cf.notify(String(err),'error'); }
 			finally { busy=restart.disabled=toggle.disabled=false; }
 		}
 		draw(data[0]);
-		this._pollFn=()=>busy?null:refresh();
-		poll.add(this._pollFn,4);
+		this._pollFn=()=>busy||document.hidden?null:refresh();
+		poll.add(this._pollFn,5);
 		return panel;
 	},
 	unload: function() { if(this._pollFn) poll.remove(this._pollFn); }

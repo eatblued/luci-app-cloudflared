@@ -25,7 +25,7 @@ const ui={changes:{apply(){applied++}},addNotification(){}};
 const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,arch:'amd64',token_set:1,mode:'token',enabled:1};
 const fs={read:async()=>'',write:async(...a)=>writes.push(a),exec_direct:async(_,args)=>{
 	calls.push(args[0]);
-	if(args[0]==='status')return data;
+	if(args[0]==='status'||args[0]==='health')return {...data};
 	if(args[0]==='check')return {ok:true,tag:'1.2.4',update_available:1};
 	if(args[0]==='runtime-log')return ['INF Online','WRN Retrying','ERR <img src=x>'].map(m=>'2026-12-29 15:42:03 '+m).join(String.fromCharCode(10));
 	if(args[0]==='log')return 'example';
@@ -62,6 +62,8 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	assert(document.querySelector('.cf-entry.info > b:first-child + time + span'),'severity before time');
 	assert(document.querySelector(".cf-entry.info").offsetHeight===30,"compact log height");
 	$('level').children[1].click();
+	assert($('stream').children.length===1 && $('stream').textContent.includes('Online'),'info filter');
+	$('level').children[2].click();
 	assert($('stream').children.length===1 && $('stream').textContent.includes('Retrying'),'warning filter');
 	$('search').value='absent';$('search').oninput();
 	assert(!$('stream').children.length,'search');

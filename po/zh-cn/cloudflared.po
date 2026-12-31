@@ -1,0 +1,42 @@
+
+msgid "Transport protocol"
+msgstr "传输协议"
+
+msgid "Edge IP family"
+msgstr "接入协议"
+
+msgid "Core version"
+msgstr "核心版本"
+
+msgid "Start on boot"
+msgstr "开机自启"
+
+msgid "Connection lost"
+msgstr "连接中断"
+
+msgid "Waiting for reconnection"
+msgstr "等待重连"
+
+msgid "Paused · Back to top"
+msgstr "已暂停刷新 · 回顶部"
+
+msgid "Token missing"
+msgstr "未设置隧道凭据"
+
+msgid "Configuration missing"
+msgstr "配置文件缺失或无效"
+
+msgid "Cloudflared tunnel"
+msgstr "Cloudflared 隧道"
+
+msgid "Tunnel status"
+msgstr "状态"
+
+msgid "Tunnel settings"
+msgstr "设置"
+
+msgid "Tunnel logs"
+msgstr "日志"
+
+msgid "Tunnel upgrade"
+msgstr "升级"
