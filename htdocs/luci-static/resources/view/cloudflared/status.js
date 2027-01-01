@@ -80,9 +80,9 @@ return view.extend({
 				box('buttons',[toggle,restart])
 			]),
 			box('grid',[
-				cell('version',_('Core version'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5'),
 				cell('transport',_('Transport protocol'),'M4 6h15l-3-3m3 3-3 3M20 18H5l3-3m-3 3 3 3'),
-				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20')
+				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'),
+				cell('version',_('Core version'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5')
 			])
 		]);
 		function draw(s) {
