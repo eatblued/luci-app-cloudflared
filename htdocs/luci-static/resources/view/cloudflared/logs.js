@@ -1,17 +1,14 @@
 'use strict';
 'require view';
 'require poll';
-'require uci';
 'require fs';
 'require view.cloudflared.common as cf';
 'require view.cloudflared.layout as layout';
 
 const template = `<style>
 #view .cf-edit .row.cf-log-row{padding:12px 0}
-#view .cf-edit .row.cf-output{padding-top:0;justify-content:flex-start;gap:14px}
-#view .cf-output .seg{max-width:100%}
-#view #cf-levelActions{margin-left:auto}
-#view #cf-levelActions[hidden]{display:none}
+#view .cf-entry.debug b{color:light-dark(#6942bd,#bba6ff);background:#9362f31a}
+#view .cf-entry.fatal b{color:light-dark(#b42c43,#ff8997);background:#e14d601a}
 @media(max-width:600px){#view .cf-log-row .seg{width:100%}#view .cf-log-row .seg button{min-width:0;padding:0 3px}}
 #view .cf-edit .cf-filter{border-top:1px solid var(--border-muted,#8883)}
 #view .cf-stream{overflow:auto;max-height:58vh;padding-bottom:10px;scrollbar-width:thin}
@@ -31,51 +28,44 @@ const template = `<style>
 <div class="row cf-log-row"><h2><i data-i="log"></i>运行日志</h2>
 <div class="flex"><label class="flex">自动刷新<input class="sw" type="checkbox" id="cf-autoLog" checked></label>
 <button type="button" id="cf-refreshLog"><i data-i="refresh"></i>刷新</button></div></div>
-<div class="row cf-log-row cf-output">
-<span id="cf-levelTitle">日志级别</span>
-<div class="seg" role="group" aria-labelledby="cf-levelTitle" id="cf-loglevel" data-choices="调试|信息|警告|错误|致命"></div>
-<div class="flex" id="cf-levelActions" hidden><button type="button" data-reset>取消</button><button type="button" class="primary" data-save>保存并应用</button></div>
-</div>
-<div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">信息</button><button type="button">警告</button><button type="button">错误</button></div>
+<div class="row cf-log-row cf-filter"><div class="seg" id="cf-level" role="group" aria-label="筛选日志"></div>
 <input id="cf-search" type="search" aria-label="搜索运行日志" placeholder="搜索日志"></div>
 <div id="cf-feedback" role="status"></div>
 <div class="cf-stream" id="cf-stream" tabindex="0" aria-label="隧道运行日志"></div><small class="cf-log-note">存储位置　/tmp/cloudflared.log</small></div>`;
 
+const filters = [
+	['','全部',''], ['DBG','调试','debug'], ['INF','信息','info'],
+	['WRN','警告','warn'], ['ERR','错误','error'], ['FTL','致命','fatal']
+];
 function parse(line) {
 	const parts=line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (INF|DBG|WRN|ERR|FTL) (.*)$/);
-	const severity=parts?parts[3]:'INF';
-	const level=/^(ERR|FTL)$/.test(severity)?2:severity==='WRN'?1:0;
-	return {line,level,label:severity==='DBG'?'调试':severity==='FTL'?'致命':['信息','警告','错误'][level],time:parts?parts[2]:'—',message:parts?parts[4]:line};
+	const level=parts ? filters.findIndex(item=>item[0]===parts[3]) : -1;
+	const [,label,style]=filters[level] || ['', '其他', 'other'];
+	return {line,level,label,style,time:parts?parts[2]:'—',message:parts?parts[4]:line};
 }
 
 return view.extend({
 	handleSave:null,handleSaveApply:null,handleReset:null,
-	async load(){await uci.load('cloudflared');return this.readLog();},
+	load(){return this.readLog();},
 	readLog(){
 		return fs.exec_direct(cf.CTL,['runtime-log'],'text',false,false).catch(()=>null);
 	},
 	render(data){
-		const {root,get,bind,changes,actions,writable}=layout.create(template,'main');
-		const output=bind('loglevel','loglevel','info',['debug','info','warn','error','fatal']);
-		function syncActions(){
-			get('levelActions').hidden=!writable || !changes().length;
-		}
-		for(const button of output.children) button.disabled=!writable;
-		output.onchange=syncActions;
-		if(writable) actions(syncActions,()=>{});
-		syncActions();
+		const {root,get}=layout.create(template);
+		for(const [,label] of filters) get('level').appendChild(E('button',{type:'button'},label));
+		get('level').firstElementChild.classList.add('active');
 		const stream=get('stream'),auto=get('autoLog'),refresh=get('refreshLog'),search=get('search');
 		let entries=[],level=0,failed=false,stamp='';
 		function draw(){
 			const needle=search.value.trim().toLowerCase();
-			const shown=entries.filter(e=>(!level||(level===1?e.label==='信息':level-1===e.level))&&(e.label+' '+e.line).toLowerCase().includes(needle));
+			const shown=entries.filter(e=>(!level||e.level===level)&&(e.label+' '+e.line).toLowerCase().includes(needle));
 			get('feedback').textContent=(failed?'读取失败，请重试':stamp+' 更新')+
 				(entries.length?' · '+shown.length+' / '+entries.length+' 条 · 最新在前':failed?'':' · 暂无隧道运行日志');
 			if(entries.length && !shown.length) get('feedback').textContent+=' · 没有匹配的日志';
 			const top=stream.scrollTop;
 			stream.replaceChildren(...shown.map(e=>{
-				const row=E('div',{class:'cf-entry '+['info','warn','error'][e.level]});
-				const time=E('time',{title:e.line.slice(0,19)}),tag=E('b'),message=E('span');
+				const row=E('div',{class:'cf-entry '+e.style});
+				const time=E('time',{title:e.time==='—'?'':e.line.slice(0,19)}),tag=E('b'),message=E('span');
 				time.textContent=e.time;
 				tag.textContent=e.label;
 				message.textContent=e.message;
@@ -99,7 +89,7 @@ return view.extend({
 		}
 		const update=reload.bind(this);
 		refresh.onclick=update;
-		auto.onchange=()=>{if(auto.checked)update();};
+		auto.onchange=()=>{if(auto.checked && !stream.scrollTop)update();};
 		var topLink = E('button', {type:'button',class:'log-back',hidden:true}, _('Paused · Back to top'));
 		topLink.onclick=function(){ stream.scrollTop=0; paused(); };
 		function paused(){
