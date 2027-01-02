@@ -9,9 +9,10 @@
 const template = `<style>
 #view .cf-edit .row.cf-log-row{padding:12px 0}
 #view .cf-edit .row.cf-output{padding-top:0;justify-content:flex-start;gap:14px}
-#view .cf-output label{white-space:nowrap}
-#view .cf-output #cf-loglevel{width:105px}
-#view .cf-output small{color:var(--muted);font-size:13px}
+#view .cf-output .seg{max-width:100%}
+#view #cf-levelActions{margin-left:auto}
+#view #cf-levelActions[hidden]{display:none}
+@media(max-width:600px){#view .cf-log-row .seg{width:100%}#view .cf-log-row .seg button{min-width:0;padding:0 3px}}
 #view .cf-edit .cf-filter{border-top:1px solid var(--border-muted,#8883)}
 #view .cf-stream{overflow:auto;max-height:58vh;padding-bottom:10px;scrollbar-width:thin}
 #view .cf-entry{display:grid;grid-template-columns:44px max-content minmax(0,1fr);gap:2px 9px;align-items:start;padding:5px 0;border-top:1px solid #8882;font:13px/19px ui-monospace,monospace;overflow-wrap:anywhere}
@@ -31,11 +32,8 @@ const template = `<style>
 <div class="flex"><label class="flex">自动刷新<input class="sw" type="checkbox" id="cf-autoLog" checked></label>
 <button type="button" id="cf-refreshLog"><i data-i="refresh"></i>刷新</button></div></div>
 <div class="row cf-log-row cf-output">
-<label class="flex">日志级别<select id="cf-loglevel" aria-describedby="cf-levelHelp">
-<option value="debug">调试</option><option value="info">信息</option>
-<option value="warn">警告</option><option value="error">错误</option><option value="fatal">致命</option>
-</select></label>
-<small id="cf-levelHelp" role="status"></small>
+<span id="cf-levelTitle">日志级别</span>
+<div class="seg" role="group" aria-labelledby="cf-levelTitle" id="cf-loglevel" data-choices="调试|信息|警告|错误|致命"></div>
 <div class="flex" id="cf-levelActions" hidden><button type="button" data-reset>取消</button><button type="button" class="primary" data-save>保存并应用</button></div>
 </div>
 <div class="row cf-log-row cf-filter"><div class="seg" id="cf-level"><button type="button" class="active">全部</button><button type="button">信息</button><button type="button">警告</button><button type="button">错误</button></div>
@@ -58,24 +56,14 @@ return view.extend({
 	},
 	render(data){
 		const {root,get,bind,changes,actions,writable}=layout.create(template,'main');
-		const output=bind('loglevel','loglevel','info');
-		const descriptions={
-			debug:'记录所有级别，可能包含敏感信息，建议仅在排障时开启。',
-			info:'记录信息、警告、错误和致命错误。',
-			warn:'仅记录警告、错误和致命错误。',
-			error:'仅记录错误和致命错误。',
-			fatal:'仅记录致命错误。'
-		};
-		function describe(){
-			const pending=changes().length>0;
-			get('levelActions').hidden=!pending || !writable;
-			get('levelHelp').textContent=(descriptions[output.value] || '')+
-				(pending?' 应用后隧道会短暂重连，已有日志不变。':'');
+		const output=bind('loglevel','loglevel','info',['debug','info','warn','error','fatal']);
+		function syncActions(){
+			get('levelActions').hidden=!writable || !changes().length;
 		}
-		output.disabled=!writable;
-		output.onchange=describe;
-		if(writable) actions(describe,()=>{});
-		describe();
+		for(const button of output.children) button.disabled=!writable;
+		output.onchange=syncActions;
+		if(writable) actions(syncActions,()=>{});
+		syncActions();
 		const stream=get('stream'),auto=get('autoLog'),refresh=get('refreshLog'),search=get('search');
 		let entries=[],level=0,failed=false,stamp='';
 		function draw(){

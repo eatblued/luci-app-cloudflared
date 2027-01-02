@@ -5,16 +5,17 @@
 'require view.cloudflared.common as cf';
 
 const css = `
-.cf-panel{--line:var(--border-muted,#e6e9ef);--ink:var(--text-strong,inherit);--muted:var(--text-color,inherit);background:var(--surface-color,transparent);border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #00000005;color:var(--ink);padding:26px 30px;container-type:inline-size}
+.cf-panel{--line:var(--border-muted,#e6e9ef);--ink:var(--text-strong,inherit);--muted:var(--text-color,inherit);background:var(--surface-color,transparent);border:1px solid var(--line);border-radius:18px;box-shadow:0 3px 12px #00000005;color:var(--ink);padding:22px clamp(15px,2vw,26px);container-type:inline-size}
 .cf-panel *{box-sizing:border-box}
 .cf-panel .cf-head,.cf-panel .cf-flex,.cf-panel .cf-buttons,.cf-panel .cf-label,.cf-panel .cf-state,.cf-panel button{display:flex;align-items:center}
 .cf-panel .cf-head{margin:0;justify-content:space-between;gap:20px;flex-wrap:wrap}
-.cf-panel .cf-flex{gap:16px}
-.cf-panel .cf-logo{display:grid;place-items:center;background:rgba(245,135,35,.11);color:#ee8428;width:54px;height:54px;border-radius:16px}
+.cf-panel .cf-flex{gap:14px}
+.cf-panel .cf-logo{display:grid;place-items:center;background:rgba(245,135,35,.11);color:#ee8428;width:50px;height:50px;border-radius:15px}
 .cf-panel .cf-name{font-size:21px;line-height:1.3;font-weight:650;letter-spacing:-.45px}
-.cf-panel .cf-state{margin-top:5px;gap:9px;line-height:20px;font-size:14px}
+.cf-panel .cf-state{margin-top:4px;gap:7px;line-height:19px;font-size:13px}
 .cf-panel .cf-dot{width:8px;height:8px;border-radius:50%;background:#939ba7;margin:0 1px}
-.cf-panel[data-live=yes] .cf-dot{background:#17b67e;box-shadow:0 0 0 4px #17b67e1a}
+.cf-panel[data-live=yes] .cf-state{color:light-dark(#08764b,#6cd9a5)}
+.cf-panel[data-live=yes] .cf-dot{background:currentColor}
 .cf-panel[data-live=wait] .cf-dot{background:#e5a127;box-shadow:0 0 0 4px #e5a1271a}
 .cf-panel .cf-state{flex-wrap:wrap}
 .cf-panel .cf-buttons{gap:8px}
@@ -29,9 +30,12 @@ const css = `
 .cf-panel .cf-label{gap:7px;font-size:13px;line-height:20px;color:var(--muted);opacity:.87}
 .cf-panel .cf-value{font-size:16px;font-weight:550;line-height:23px;margin-top:6px;font-variant-numeric:tabular-nums}
 @container(max-width:490px){.cf-panel .cf-cell:not(:first-child){padding-left:9px}.cf-panel .cf-value{font-size:14px;overflow-wrap:anywhere}.cf-panel .cf-label{font-size:12px;gap:5px}}
-@container(max-width:350px){.cf-panel .cf-label svg{display:none}.cf-panel .cf-grid{grid-template-columns:1.1fr 1fr 1fr}.cf-panel .cf-value{font-size:13px}}
-@container(max-width:600px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1;font-size:13px;padding:0 9px}.cf-panel .cf-flex{gap:12px}}
-@media(max-width:520px){.cf-panel{padding:20px}}
+@container(max-width:295px){.cf-panel .cf-cell .cf-label svg{display:none}}
+@container(max-width:350px){.cf-panel .cf-label svg{width:14px;height:14px}.cf-panel .cf-grid{grid-template-columns:1.1fr 1fr 1fr}.cf-panel .cf-value{font-size:13px}}
+@container(max-width:600px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1;font-size:13px;padding:0 9px}.cf-panel .cf-head{gap:14px}.cf-panel .cf-flex{gap:12px}
+.cf-panel .cf-name{font-size:18px}.cf-panel .cf-logo{width:42px;height:42px;border-radius:13px}
+.cf-panel .cf-logo svg{width:28px;height:28px}}
+@media(max-width:520px){.cf-panel{padding:18px 15px}}
 `;
 
 function icon(d,size) {
@@ -80,8 +84,8 @@ return view.extend({
 				box('buttons',[toggle,restart])
 			]),
 			box('grid',[
-				cell('transport',_('Transport protocol'),'M4 6h15l-3-3m3 3-3 3M20 18H5l3-3m-3 3 3 3'),
 				cell('family',_('Edge IP family'),'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20'),
+				cell('transport',_('Transport protocol'),'M4 6h15l-3-3m3 3-3 3M20 18H5l3-3m-3 3 3 3'),
 				cell('version',_('Core version'),'M12 3 3 8v9l9 5 9-5V8ZM3 8l9 5 9-5m-9 5v9M7.5 5.5l9 5')
 			])
 		]);
@@ -112,7 +116,8 @@ return view.extend({
 			values.version.textContent=known?s.version||_('未安装'):'—';
 			const proto=uci.get('cloudflared','main','protocol'), ip=uci.get('cloudflared','main','edge_ip_version');
 			const configured=x=>x+'（配置）';
-			values.transport.textContent=live && s.ready && s.transport || configured(({quic:'QUIC',http2:'HTTP/2'})[proto]||'自动');
+			const transport=live && s.ready && s.transport;
+			values.transport.textContent=({quic:'QUIC',http2:'HTTP/2'})[transport] || transport || configured(({quic:'QUIC',http2:'HTTP/2'})[proto]||'自动');
 			values.family.textContent=live && s.ready && s.family || configured(({4:'IPv4',6:'IPv6'})[ip]||'自动');
 			if(missing && !live && !waiting)
 				state.textContent=s.mode==='config'?_('Configuration missing'):_('Token missing');
