@@ -17,11 +17,11 @@ const css = `
 .cf-panel[data-live=yes] .cf-dot{background:#17b67e;box-shadow:0 0 0 4px #17b67e1a}
 .cf-panel[data-live=wait] .cf-dot{background:#e5a127;box-shadow:0 0 0 4px #e5a1271a}
 .cf-panel .cf-state{flex-wrap:wrap}
-.cf-panel .cf-buttons{gap:10px}
-.cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 17px;height:36px;min-width:90px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:500}
-.cf-panel button:hover{background:var(--surface-muted,#8881)}
-.cf-panel button[data-action=start],.cf-panel button[data-action=settings]{color:#fff;background:var(--primary,#8055d9);border-color:transparent}
-.cf-panel button[data-action=stop]:hover{background:#e34a5010;color:#e24b54;border-color:#e24b5460}
+.cf-panel .cf-buttons{gap:8px}
+.cf-panel button{margin:0;gap:8px;justify-content:center;cursor:pointer;padding:0 14px;height:36px;min-height:36px;border:1px solid var(--border-color,#d7dae3);border-radius:10px;background:transparent;box-shadow:none;color:var(--ink);font:inherit;font-size:14px;font-weight:400}
+.cf-panel button:hover{background:#8881;border-color:var(--primary,#8055d9)}
+.cf-panel button[data-action=settings]{color:#fff;background:var(--primary,#8055d9);border-color:transparent}
+
 .cf-panel button[hidden]{display:none}
 .cf-panel button:disabled{opacity:.55;cursor:wait}
 .cf-panel .cf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);padding-top:21px;margin-top:22px}
@@ -30,7 +30,7 @@ const css = `
 .cf-panel .cf-value{font-size:16px;font-weight:550;line-height:23px;margin-top:6px;font-variant-numeric:tabular-nums}
 @container(max-width:490px){.cf-panel .cf-cell:not(:first-child){padding-left:9px}.cf-panel .cf-value{font-size:14px;overflow-wrap:anywhere}.cf-panel .cf-label{font-size:12px;gap:5px}}
 @container(max-width:350px){.cf-panel .cf-label svg{display:none}.cf-panel .cf-grid{grid-template-columns:1.1fr 1fr 1fr}.cf-panel .cf-value{font-size:13px}}
-@container(max-width:440px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1}.cf-panel .cf-flex{gap:12px}}
+@container(max-width:600px){.cf-panel .cf-buttons{width:100%}.cf-panel button{flex:1;font-size:13px;padding:0 9px}.cf-panel .cf-flex{gap:12px}}
 @media(max-width:520px){.cf-panel{padding:20px}}
 `;
 
@@ -52,8 +52,8 @@ return view.extend({
 		const box=(name,children)=>E('div',{'class':'cf-'+name},children);
 		const state=box('status'), values={};
 		const paths={
-			restart:'M3 11a9 9 0 1 1 2 7M3 4v7h7',
-			stop:'M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1Z',
+			restart:'M3 10a9 9 0 1 1 2 8M3 4v7h7',
+			stop:'M7 5h10q2 0 2 2v10q0 2-2 2H7q-2 0-2-2V7q0-2 2-2Z',
 			start:'M6 4l13 8-13 8Z',settings:'M4 12h16m-7-7 7 7-7 7'
 		};
 		const labels={start:_('启动'),stop:_('停止'),restart:_('重启'),settings:_('前往设置')};
