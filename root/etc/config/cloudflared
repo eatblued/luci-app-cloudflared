@@ -7,7 +7,6 @@ config cloudflared 'main'
 	# config = locally managed tunnel (config.yml + credentials json)
 	option mode 'token'
 	option protocol 'auto'
-	option loglevel 'info'
 	option tune_rmem '1'
 	option config_file '/etc/cloudflared/config.yml'
 

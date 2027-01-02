@@ -417,6 +417,49 @@ watch_tunnel() {
 	done
 }
 
+# Keep the original token on the router. No credentials in arguments or replies.
+file_version() {
+	if [ -f "$1" ]; then sha256sum "$1" | cut -d' ' -f1; else echo missing; fi
+}
+
+edit_file() (
+	umask 077
+	action=$1 kind=$2 id=$3 expected=$4
+	case "$kind" in token) dest=$TOKEN_FILE;; yaml) dest=$CONFIG_FILE;; *) exit 1;; esac
+	case "$id" in *[!0-9]*|'') exit 1;; esac
+	[ "${#id}" -le 50 ] || exit 1
+	src=/etc/cloudflared/.draft-$id
+	work=/var/run/cloudflared-edit-$kind-$id
+	exec 8>/var/lock/cloudflared-edit.lock
+	flock -w 2 8 || exit 1
+	case "$action" in
+		save)
+			trap 'rm -f "$src"' EXIT
+			[ -f "$src" ] && [ ! -L "$src" ] && [ -s "$src" ] || exit 1
+			[ ! -L "$dest" ] && [ "$(file_version "$dest")" = "$expected" ] || exit 1
+			mkdir "$work" || exit 1
+			if [ -f "$dest" ]; then cp "$dest" "$work/old" || exit 1; fi
+			file_version "$src" >"$work/version" || exit 1
+			chmod 600 "$src" && mv -f "$src" "$dest" || exit 1
+			;;
+		restore)
+			[ -s "$work/version" ] && [ "$(file_version "$dest")" = "$(cat "$work/version")" ] || exit 1
+			if [ -f "$work/old" ]; then
+				cp "$work/old" "$dest.tmp-$id" && mv -f "$dest.tmp-$id" "$dest" || exit 1
+			else
+				rm -f "$dest" || exit 1
+			fi
+			;;
+		finish) rm -f "$src";;
+		*) exit 1;;
+	esac
+	if [ "$action" != save ] && [ -d "$work" ]; then
+		rm -f "$work/version" "$work/old"
+		rmdir "$work" || exit 1
+	fi
+	printf '{"ok":true,"version":"%s"}\n' "$(file_version "$dest")"
+)
+
 cmd_status() {
 	mkdir_run
 	_ver=$(installed_version)
@@ -435,6 +478,7 @@ cmd_status() {
 
 	printf '{'
 	tunnel_health
+	printf '"token_rev":"%s","yaml_rev":"%s",' "$(file_version "$TOKEN_FILE")" "$(file_version /etc/cloudflared/config.yml)"
 	printf '"ok":true,"running":%s,"version":%s,"backup_version":%s,' "$_running" "$(json_quote "$_ver")" "$(json_quote "$_bak")"
 	_checked=$(cache_num checked); [ -n "$_checked" ] || _checked=0
 	_lsize=$(cache_num size); [ -n "$_lsize" ] || _lsize=0
@@ -521,9 +565,20 @@ run_logged() {
 }
 
 cmd_runtime_log() {
-	for f in "$RUNTIME_LOG.2" "$RUNTIME_LOG.1" "$RUNTIME_LOG"; do
-		[ -f "$f" ] && [ ! -L "$f" ] && tail -n 200 "$f"
-	done | tail -n 200
+	local base="$RUNTIME_LOG" data part left file
+	left=200
+	data=''
+	for file in "$base" "$base.1" "$base.2"; do
+		[ -f "$file" ] && [ ! -L "$file" ] || continue
+		[ "$(ls -nd "$file" | awk '{ print $3 ":" $2 }')" = 0:1 ] || continue
+		part=$(tail -n "$left" "$file") || continue
+		[ -n "$part" ] || continue
+		data="$part${data:+
+$data}"
+		left=$((left-$(printf '%s\n' "$part" | wc -l)))
+		[ "$left" -gt 0 ] || break
+	done
+	if [ -n "$data" ]; then printf '%s\n' "$data"; fi
 }
 
 cmd_log() {
@@ -799,6 +854,7 @@ EOF
 }
 
 case "${1:-status}" in
+	edit) shift; edit_file "$@" || exit 1 ;;
 	status)       cmd_status ;;
 	health)       cmd_health ;;
 	check)        shift; cmd_check "$@" ;;

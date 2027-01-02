@@ -22,11 +22,12 @@ chmod 600 /etc/cloudflared/config.yml
 uci -q get cloudflared.main >/dev/null 2>&1 || uci -q set cloudflared.main='cloudflared'
 uci -q get cloudflared.update >/dev/null 2>&1 || uci -q set cloudflared.update='update'
 
+uci -q delete cloudflared.main.loglevel || true
 ensure_opt() {
 	uci -q get "cloudflared.$1.$2" >/dev/null 2>&1 || uci -q set "cloudflared.$1.$2=$3"
 }
 for pair in \
-	'main enabled=0' 'main mode=token' 'main protocol=auto' 'main loglevel=info' \
+	'main enabled=0' 'main mode=token' 'main protocol=auto' \
 	'main tune_rmem=1' \
 	'main config_file=/etc/cloudflared/config.yml' \
 	'update channel=stable' 'update pinned_version=' 'update auto_update=0' \

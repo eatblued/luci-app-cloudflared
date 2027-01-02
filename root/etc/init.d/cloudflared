@@ -52,7 +52,6 @@ start_service() {
 
 	_mode=$(uci_val main mode token)
 	_protocol=$(uci_val main protocol auto)
-	_loglevel=$(uci_val main loglevel info)
 	_config=$(uci_val main config_file /etc/cloudflared/config.yml)
 
 	# This ceiling is system-wide. Preserve higher values set by other services.
@@ -87,7 +86,7 @@ start_service() {
 	set -- /usr/sbin/cloudflared-ctl run-logged tunnel --no-autoupdate
 	set -- "$@" --edge-ip-version "$_edge" --ha-connections "$_ha"
 	[ -n "$_protocol" ] && [ "$_protocol" != 'auto' ] && set -- "$@" --protocol "$_protocol"
-	[ -n "$_loglevel" ] && set -- "$@" --loglevel "$_loglevel"
+	set -- "$@" --loglevel info
 	[ "$_mode" = 'config' ] && set -- "$@" --config "$_config"
 	set -- "$@" run
 

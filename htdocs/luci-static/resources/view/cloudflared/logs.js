@@ -8,7 +8,6 @@
 const template = `<style>
 #view .cf-edit .row.cf-log-row{padding:12px 0}
 #view .cf-entry.debug b{color:light-dark(#6942bd,#bba6ff);background:#9362f31a}
-#view .cf-entry.fatal b{color:light-dark(#b42c43,#ff8997);background:#e14d601a}
 @media(max-width:600px){#view .cf-log-row .seg{width:100%}#view .cf-log-row .seg button{min-width:0;padding:0 3px}}
 #view .cf-edit .cf-filter{border-top:1px solid var(--border-muted,#8883)}
 #view .cf-stream{overflow:auto;max-height:58vh;padding-bottom:10px;scrollbar-width:thin}
@@ -35,13 +34,15 @@ const template = `<style>
 
 const filters = [
 	['','全部',''], ['DBG','调试','debug'], ['INF','信息','info'],
-	['WRN','警告','warn'], ['ERR','错误','error'], ['FTL','致命','fatal']
+	['WRN','警告','warn'], ['ERR','错误','error']
 ];
 function parse(line) {
 	const parts=line.match(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) (INF|DBG|WRN|ERR|FTL) (.*)$/);
-	const level=parts ? filters.findIndex(item=>item[0]===parts[3]) : -1;
-	const [,label,style]=filters[level] || ['', '其他', 'other'];
-	return {line,level,label,style,time:parts?parts[2]:'—',message:parts?parts[4]:line};
+	if (!parts) return {line,level:-1,label:'其他',style:'other',time:'—',message:line};
+	const [,,time,code,body]=parts;
+	const level=filters.findIndex(item=>item[0]===(code==='FTL'?'ERR':code));
+	const [,label,style]=filters[level];
+	return {line,level,label,style,time,message:code==='FTL'?'FTL '+body:body};
 }
 
 return view.extend({
@@ -74,7 +75,15 @@ return view.extend({
 			}));
 			stream.scrollTop=top;paused();
 		}
+		let previous;
 		function apply(text){
+			if(!failed && typeof text==='string' && text===previous) {
+				stamp=new Date().toTimeString().slice(0,8);
+				const node=get('feedback').firstChild;
+				node.nodeValue=node.nodeValue.replace(/^\d\d:\d\d:\d\d/,stamp);
+				return;
+			}
+			previous=text;
 			failed=typeof text!=='string';
 			if(!failed){
 				stamp=new Date().toTimeString().slice(0,8);

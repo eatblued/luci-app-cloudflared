@@ -82,13 +82,13 @@
 			},
 			"file": {
 				"/etc/cloudflared/config.yml": [
-					"read",
-					"write"
+					"read"
 				],
 				"/etc/cloudflared/config.yml.example": [
 					"read"
 				],
-				"/etc/cloudflared/tunnel-token": [
+				"/usr/sbin/cloudflared-ctl edit *": ["exec"],
+				"/etc/cloudflared/.draft-*": [
 					"write"
 				],
 				"/var/run/cloudflared/*": [

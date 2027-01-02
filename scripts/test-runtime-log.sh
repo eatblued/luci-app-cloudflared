@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
-eval "$(sed -n '/^write_runtime_log() {/,/^}/p; /^run_logged() {/,/^}/p; /^cmd_runtime_log() {/,/^}/p' root/usr/sbin/cloudflared-ctl)"
+eval "$(sed -n '/^write_runtime_log() {/,/^}/p; /^run_logged() {/,/^}/p; /^cmd_runtime_log() {/,/^}/p' root/usr/sbin/cloudflared-ctl | sed "s/= 0:1/= $(id -u):1/")"
 # macOS awk lacks the BusyBox/GNU strftime extension. Stub only the clock there.
 if ! awk 'BEGIN{print strftime("%Y")}' >/dev/null 2>&1; then
 	awk() {
@@ -35,4 +35,8 @@ out=$(cmd_runtime_log)
 test "$(printf '%s\n' "$out" | wc -l)" -eq 200
 case "$out" in *PRIVATE*) exit 1;; esac
 case "$out" in *event-7499*'ERR final'*) ;; *) exit 1;; esac
+printf 'INF newest\n' >"$RUNTIME_LOG"
+out=$(cmd_runtime_log)
+test "$(printf '%s\n' "$out" | wc -l)" -eq 200
+test "$(printf '%s\n' "$out" | tail -1)" = 'INF newest'
 echo 'Runtime log checks passed'

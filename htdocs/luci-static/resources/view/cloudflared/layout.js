@@ -194,19 +194,25 @@ return baseclass.extend({
 			};
 			save.onclick = async () => {
 				if (saving) return;
+				let written;
 				try {
 					validate();
 					const pending = changes().map(f => [f.key, f.read()]);
 					saving = save.disabled = reset.disabled = true;
-					const written = writeFiles && await writeFiles(pending);
+					written = writeFiles && await writeFiles(pending);
 					if (pending.length) {
 						for (const [key,val] of pending) uci.set('cloudflared',section,key,val);
 						await uci.save();
-						ui.changes.apply(true);
+						await ui.changes.apply(true);
 					} else if (!written) {
 						ui.addNotification(null,E('p',{},'没有需要保存的更改'),'info');
 					}
+					if (written && written.commit) await written.commit();
 				} catch(e) {
+					if (written && written.rollback) {
+						try { await written.rollback(); }
+						catch (_) { e = new Error('恢复失败，请检查配置文件及服务状态。'); }
+					}
 					ui.addNotification(null,E('p',{},String(e.message || e)),'error');
 				} finally { saving = save.disabled = reset.disabled = false; }
 			};

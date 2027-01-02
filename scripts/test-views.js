@@ -19,12 +19,14 @@ const baseclass={extend:x=>x},view=baseclass,poll={add(){},remove(){}},_=x=>x;
 const L={hasViewPermission:()=>true,resolveDefault:p=>p,url:p=>p};
 const values={main:{enabled:'1',mode:'token'},update:{channel:'stable'}};
 const calls=[],writes=[],changes=[];
-let applied=0;
+let applied=0, failRestart=false;
 const uci={load:async()=>{},get:(_,s,k)=>values[s][k],set:(_,s,k,v)=>{changes.push(k);values[s][k]=v},save:async()=>{}};
 const ui={changes:{apply(){applied++}},addNotification(){}};
-const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,arch:'amd64',token_set:1,mode:'token',enabled:1};
+const data={ok:true,version:'1.2.3',running:1,ready:4,target:4,arch:'amd64',token_rev:"old",yaml_rev:"old",token_set:1,mode:'token',enabled:1};
 const fs={read:async()=>'',write:async(...a)=>writes.push(a),exec_direct:async(_,args)=>{
 	calls.push(args[0]);
+	if(args[0]==='edit')calls.push('edit:'+args[1]);
+	if(args[0]==='restart' && failRestart)throw Error('test restart failure');
 	if(args[0]==='status'||args[0]==='health')return {...data};
 	if(args[0]==='check')return {ok:true,tag:'1.2.4',update_available:1};
 	if(args[0]==='runtime-log')return ['INF Online','WRN Retrying','ERR <img src=x>','DBG trace','FTL stopped'].map(m=>'2026-12-29 15:42:03 '+m).join(String.fromCharCode(10));
@@ -56,10 +58,12 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	await views.status._pollFn();
 	await show('logs');
 	assert(!$('loglevel') && !document.querySelector('[data-save]'),'read only log page');
-	for(let i=1;i<=5;i++){
+	assert(Array.from($('level').children,b=>b.textContent).join(',')==='全部,调试,信息,警告,错误','severity tabs');
+	for(let i=1;i<=4;i++){
 		$('level').children[i].click();
-		assert($('stream').children.length===1 && $('stream').querySelector('b').textContent===$('level').children[i].textContent,'exact severity');
+		assert($('stream').children.length===(i===4?2:1) && Array.from($('stream').children).every(row=>row.querySelector('b').textContent===$('level').children[i].textContent),'exact severity');
 	}
+	assert($('stream').querySelector('.error span').textContent==='FTL stopped','preserve fatal marker');
 	$('level').children[0].click();
 	assert(document.querySelectorAll('.cf-entry').length===5 && !document.querySelector('#cf-stream img'),'safe log text');
 	assert(document.querySelector('.cf-entry.info span').textContent==='Online','prefer core severity');
@@ -96,7 +100,13 @@ const show=async name=>{const page=views[name];document.getElementById('view').r
 	assert(changes.join(',')==='edge_ip_version,ha_connections' && !writes.length && applied===1,'save changed fields only');
 	await show('settings'); $('change').click(); $('secret').value='unit-test';
 	await document.querySelector('[data-save]').onclick();
-	assert(writes.length===1 && writes[0][2]===384 && !$('secret').value && calls.includes('restart'),'file-only restart');
+	assert(writes.length===1 && writes[0][0].includes('.draft-') && writes[0][2]===384 && calls.includes('edit') && !$('secret').value && calls.includes('restart'),'file-only restart');
+	assert(calls.includes('edit:finish'),'finish transaction');
+	await show('settings'); $('change').click(); $('secret').value='test-rollback';
+	failRestart=true;
+	await document.querySelector('[data-save]').onclick();
+	failRestart=false;
+	assert(calls.includes('edit:restore'),'restore on restart failure');
 	await show('update');
 	assert(!calls.includes('log') && $('schedule').hidden && $('pinned').hidden,'closed log');
 	await $('check').onclick();assert(!$('install').hidden,'check');

@@ -15,7 +15,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-cloudflared-tk
 PKG_VERSION:=1.1.0
-PKG_RELEASE:=17
+PKG_RELEASE:=18
 PKG_BUILD_DEPENDS:=luci-base/host
 PKGARCH:=all
 PKG_LICENSE:=MIT
@@ -28,7 +28,7 @@ define Package/$(PKG_NAME)
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
   TITLE:=LuCI support for Cloudflared Tunnel
-  DEPENDS:=+luci-base +rpcd-mod-file +curl +ca-bundle
+  DEPENDS:=+luci-base +rpcd-mod-file +flock +curl +ca-bundle
   PKGARCH:=all
 endef
 

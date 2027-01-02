@@ -72,19 +72,40 @@ return view.extend({
 				throw new Error('请先填写隧道 Token。');
 			if (!remote() && !path.value.startsWith('/')) throw new Error('配置文件请填写绝对路径。');
 		}, async pending => {
-			if (remote() && secret.value.trim()) {
-				await fs.write('/etc/cloudflared/tunnel-token',secret.value.trim()+'\n',384);
-				hasToken = true;
-				editing(false);
-			} else if (!remote() && path.value === configFile && original !== null && editor.value !== original) {
-				const text = editor.value;
-				await fs.write(configFile,text,384);
-				original = text;
-			} else return false;
-			// A UCI apply already triggers procd. Only file-only changes need a restart.
-			if (enabled.checked && !pending.length) await cf.service('restart');
-			cf.notify('隧道凭据或配置文件已保存','info');
-			return true;
+			const token = remote();
+			if (token ? !secret.value.trim() : path.value !== configFile || original === null || editor.value === original)
+				return false;
+			const text = token ? secret.value.trim() + '\n' : editor.value;
+			const kind = token ? 'token' : 'yaml';
+			const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('');
+			const edit = async action => {
+				const result = await cf.ctl(['edit',action,kind,id,data[1][kind+'_rev']], 'json');
+				if (!result || !result.ok) throw new Error('保存失败，文件可能已被修改，请刷新后重试。');
+				return result.version;
+			};
+			if (!token && await fs.read(configFile) !== original) throw new Error('配置文件已被修改，请刷新后重试。');
+			let version;
+			try {
+				await fs.write('/etc/cloudflared/.draft-'+id,text,384);
+				version = await edit('save');
+			} catch (error) {
+				await edit('finish').catch(()=>{});
+				throw error;
+			}
+			return {
+				async commit() {
+					if (enabled.checked && !pending.length) await cf.service('restart');
+					await edit('finish');
+					data[1][kind+'_rev'] = version;
+					if (token) { hasToken = true; editing(false); }
+					else original = text;
+					cf.notify('隧道凭据或配置文件已保存','info');
+				},
+				async rollback() {
+					await edit('restore');
+					if (enabled.checked && !pending.length) await cf.service('restart');
+				}
+			};
 		});
 		return root;
 	}
