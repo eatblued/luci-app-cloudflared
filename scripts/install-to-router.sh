@@ -35,4 +35,4 @@ rm -f /etc/uci-defaults/90-cloudflared
 /etc/init.d/cloudflared enable >/dev/null 2>&1 || true
 EOF
 
-printf '\nDone. Open LuCI -> Services -> Cloudflared 隧道 -> 升级 to install the binary.\n'
+printf '\nDone. Open LuCI -> Services -> Cloudflared 隧道 -> 更新 to install the binary.\n'

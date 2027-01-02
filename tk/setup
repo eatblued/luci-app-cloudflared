@@ -23,7 +23,7 @@ ensure_opt() {
 # Leave optional keys omitted by LuCI alone on upgrades of configured routers.
 if [ "${PKG_UPGRADE:-0}" != 1 ] || ! uci -q get cloudflared.main.mode >/dev/null; then
 	for pair in \
-		'main enabled=0' 'main mode=token' 'main protocol=auto' 'main loglevel=info' \
+		'main enabled=0' 'main mode=token' 'main protocol=auto' \
 		'main tune_rmem=1' \
 		'main config_file=/etc/cloudflared/config.yml' \
 		'update channel=stable' 'update pinned_version=' 'update auto_update=0' \
@@ -38,6 +38,7 @@ if [ "${PKG_UPGRADE:-0}" != 1 ] || ! uci -q get cloudflared.main.mode >/dev/null
 		ensure_opt "$_sec" "$_opt" "$_val"
 	done
 fi
+uci -q delete cloudflared.main.loglevel 2>/dev/null || true
 uci -q delete cloudflared.main.extra_args 2>/dev/null || true
 uci -q delete cloudflared.main.metrics_addr 2>/dev/null || true
 uci -q commit cloudflared

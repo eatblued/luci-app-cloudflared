@@ -114,7 +114,7 @@
     <a href="#">Cloudflared 隧道</a>
     <a href="#" class="active" data-tab="status">状态</a>
     <a href="#" data-tab="settings">设置</a>
-    <a href="#" data-tab="update">升级</a>
+    <a href="#" data-tab="update">更新</a>
     <div class="group" style="margin-top:18px">System</div>
     <a href="#">System</a>
     <a href="#">Software</a>
@@ -129,7 +129,7 @@
     <div class="tabs">
       <button class="active" data-tab="status">状态</button>
       <button data-tab="settings">设置</button>
-      <button data-tab="update">升级</button>
+      <button data-tab="update">更新</button>
     </div>
 
     <!-- ======================= 状态 ======================= -->
@@ -147,9 +147,9 @@
           <div>更新通道</div><div><code>stable</code></div>
           <div>隧道凭据</div><div><span class="badge ok">Token 已保存</span></div>
           <div>备份版本</div><div><span class="badge idle">可回滚 2026.9.1</span></div>
-          <div>升级任务</div><div><span class="badge ok">已完成</span></div>
-          <div>任务消息</div><div>已升级到 2026.10.7</div>
-          <div>上次升级</div><div>2026-11-06 03:31:22</div>
+          <div>更新任务</div><div><span class="badge ok">已完成</span></div>
+          <div>任务消息</div><div>已更新到 2026.10.7</div>
+          <div>上次更新</div><div>2026-11-06 03:31:22</div>
         </div>
       </div>
 
@@ -190,11 +190,11 @@
       </div>
 
       <div class="card">
-        <h3>升级设置</h3>
+        <h3>更新设置</h3>
         <div class="field"><label>更新通道</label><div>
           <select><option>stable — 最新正式版（GitHub releases/latest）</option><option>preview — 包含预发布版</option><option>pinned — 锁定指定版本</option></select>
         </div></div>
-        <div class="field"><label>启用定时自动升级</label><div class="switch"><input type="checkbox" checked> 开启</div></div>
+        <div class="field"><label>启用定时自动更新</label><div class="switch"><input type="checkbox" checked> 开启</div></div>
         <div class="field"><label>定时计划（cron 表达式）</label><div><input type="text" value="30 3 * * *"><div class="hint">默认每天 03:30，任务会先对比版本再决定是否下载。</div></div></div>
         <div class="field"><label>下载镜像（可选）</label><div><input type="text" placeholder="https://gh-proxy.com/"><div class="hint">GitHub Release CDN 不通时填写镜像前缀；版本信息与 SHA-256 仍取自官方 API。</div></div></div>
         <div class="field"><label>架构覆盖</label><div><select><option>自动识别</option><option>amd64 (x86_64)</option><option>arm64 (aarch64)</option><option>armhf / arm / 386</option></select></div></div>
@@ -217,10 +217,10 @@
       </div>
     </section>
 
-    <!-- ======================= 升级 ======================= -->
+    <!-- ======================= 更新 ======================= -->
     <section class="page" id="page-update">
       <div class="card">
-        <h2>升级</h2>
+        <h2>更新</h2>
         <p class="descr">从 Cloudflare 官方 GitHub Release 下载对应架构的 cloudflared，校验 SHA-256 后原子替换，并保留上一版本以便回滚。</p>
 
         <div class="versions">
@@ -235,31 +235,31 @@
           <div>官方 SHA-256</div><div><code>3df43aedc9ff291d…</code></div>
           <div>完整性校验</div><div>开启（校验 GitHub Release digest）</div>
           <div>下载镜像</div><div>官方直连（未设置镜像）</div>
-          <div>升级任务状态</div><div><span class="badge warn">● 升级进行中</span></div>
+          <div>更新任务状态</div><div><span class="badge warn">● 更新进行中</span></div>
           <div>任务消息</div><div>正在下载 2026.10.7</div>
-          <div>上次升级时间</div><div>2026-10-30 03:30:18</div>
+          <div>上次更新时间</div><div>2026-10-30 03:30:18</div>
         </div>
 
         <div class="progress"><i></i></div>
         <div class="hint">62% · 后台任务运行中，关闭页面也会继续</div>
 
-        <h3>升级操作</h3>
+        <h3>更新操作</h3>
         <button class="btn">检查最新版本</button>
-        <button class="btn primary">升级到最新版（stable）</button>
-        <button class="btn">按当前通道升级</button>
+        <button class="btn primary">更新到最新版（stable）</button>
+        <button class="btn">按当前通道更新</button>
         <div style="margin-top:10px">
           <input type="text" value="2026.10.7" style="width:190px;display:inline-block">
-          <button class="btn">升级到指定版本</button>
+          <button class="btn">更新到指定版本</button>
           <button class="btn danger">回滚到上一版本</button>
           <button class="btn">查看 GitHub Releases</button>
         </div>
-        <p class="hint">升级过程在后台运行（flock 防并发），完成后自动重启隧道服务。</p>
+        <p class="hint">更新过程在后台运行（flock 防并发），完成后自动重启隧道服务。</p>
       </div>
 
       <div class="card">
-        <h3>实时升级日志</h3>
-        <pre class="log">[2026-11-06 12:31:02] 排队升级任务 (mode=latest)
-[2026-11-06 12:31:03] 开始升级检查 (mode=latest, force=1)
+        <h3>实时更新日志</h3>
+        <pre class="log">[2026-11-06 12:31:02] 排队更新任务 (mode=latest)
+[2026-11-06 12:31:03] 开始更新检查 (mode=latest, force=1)
 [2026-11-06 12:31:04] 已安装: 2026.9.1  目标: 2026.10.7 (cloudflared-linux-arm64)
 [2026-11-06 12:31:05] 下载 cloudflared-linux-arm64 (35 MB)...
 [2026-11-06 12:31:41] ...</pre>

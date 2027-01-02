@@ -46,7 +46,7 @@ start_service() {
 	[ "$_enabled" = '1' ] || return 0
 
 	if [ ! -x "$PROG" ]; then
-		logger -t cloudflared -p user.err 'binary missing, use LuCI -> Cloudflared -> 升级 to install it'
+		logger -t cloudflared -p user.err 'binary missing, use LuCI -> Cloudflared -> 更新 to install it'
 		return 1
 	fi
 

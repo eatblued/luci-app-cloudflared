@@ -1,137 +1,101 @@
 {
-	"luci-app-cloudflared": {
-		"description": "Grant access to Cloudflared tunnel configuration and binary updates",
-		"read": {
-			"cgi-io": [
-				"exec",
-				"download"
-			],
-			"uci": [
-				"cloudflared"
-			],
-			"ubus": {
-				"file": [
-					"read",
-					"stat",
-					"list",
-					"exec"
-				],
-				"uci": [
-					"get"
-				],
-				"service": [
-					"list"
-				]
-			},
-			"file": {
-				"/etc/cloudflared/config.yml": [
-					"read"
-				],
-				"/etc/cloudflared/config.yml.example": [
-					"read"
-				],
-				"/var/run/cloudflared/*": [
-					"read",
-					"list"
-				],
-				"/usr/sbin/cloudflared-ctl status": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl check": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl check *": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl log": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl runtime-log": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl health": [
-					"exec"
-				]
-			}
-		},
-		"write": {
-			"cgi-io": [
-				"exec",
-				"download"
-			],
-			"uci": [
-				"cloudflared"
-			],
-			"ubus": {
-				"file": [
-					"read",
-					"write",
-					"stat",
-					"list",
-					"exec"
-				],
-				"uci": [
-					"get",
-					"set",
-					"commit",
-					"apply",
-					"add",
-					"delete",
-					"order"
-				]
-			},
-			"file": {
-				"/etc/cloudflared/config.yml": [
-					"read"
-				],
-				"/etc/cloudflared/config.yml.example": [
-					"read"
-				],
-				"/usr/sbin/cloudflared-ctl edit *": ["exec"],
-				"/etc/cloudflared/.draft-*": [
-					"write"
-				],
-				"/var/run/cloudflared/*": [
-					"read",
-					"list"
-				],
-				"/usr/sbin/cloudflared-ctl status": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl check": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl check *": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl log": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl runtime-log": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl rollback": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl start-update": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl start-update *": [
-					"exec"
-				],
-				"/etc/init.d/cloudflared start": [
-					"exec"
-				],
-				"/etc/init.d/cloudflared stop": [
-					"exec"
-				],
-				"/etc/init.d/cloudflared restart": [
-					"exec"
-				],
-				"/usr/sbin/cloudflared-ctl health": [
-					"exec"
-				]
-			}
-		}
-	}
+  "luci-app-cloudflared": {
+    "description": "Grant access to Cloudflared tunnel configuration and binary updates",
+    "read": {
+      "cgi-io": [
+        "exec"
+      ],
+      "uci": [
+        "cloudflared"
+      ],
+      "ubus": {
+        "file": [
+          "read",
+          "exec"
+        ],
+        "uci": [
+          "get"
+        ]
+      },
+      "file": {
+        "/etc/cloudflared/config.yml": [
+          "read"
+        ],
+        "/usr/sbin/cloudflared-ctl status": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl log": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl runtime-log": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl health": [
+          "exec"
+        ]
+      }
+    },
+    "write": {
+      "cgi-io": [
+        "exec"
+      ],
+      "uci": [
+        "cloudflared"
+      ],
+      "ubus": {
+        "file": [
+          "read",
+          "write",
+          "exec"
+        ],
+        "uci": [
+          "get",
+          "set",
+          "apply",
+          "delete"
+        ]
+      },
+      "file": {
+        "/etc/cloudflared/config.yml": [
+          "read"
+        ],
+        "/usr/sbin/cloudflared-ctl edit *": [
+          "exec"
+        ],
+        "/etc/cloudflared/.draft-*": [
+          "write"
+        ],
+        "/usr/sbin/cloudflared-ctl status": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl check": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl log": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl runtime-log": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl rollback": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl start-update *": [
+          "exec"
+        ],
+        "/etc/init.d/cloudflared start": [
+          "exec"
+        ],
+        "/etc/init.d/cloudflared stop": [
+          "exec"
+        ],
+        "/etc/init.d/cloudflared restart": [
+          "exec"
+        ],
+        "/usr/sbin/cloudflared-ctl health": [
+          "exec"
+        ]
+      }
+    }
+  }
 }

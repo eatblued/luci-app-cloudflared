@@ -39,7 +39,7 @@
 	},
 
 	"admin/services/cloudflared/update": {
-		"title": "Tunnel upgrade",
+		"title": "Tunnel update",
 		"order": 30,
 		"action": {
 			"type": "view",

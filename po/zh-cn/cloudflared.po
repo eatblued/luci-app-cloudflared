@@ -8,12 +8,6 @@ msgstr "接入协议"
 msgid "Core version"
 msgstr "核心版本"
 
-msgid "Connection lost"
-msgstr "连接中断"
-
-msgid "Waiting for reconnection"
-msgstr "等待重连"
-
 msgid "Paused · Back to top"
 msgstr "已暂停刷新 · 回顶部"
 
@@ -35,5 +29,5 @@ msgstr "设置"
 msgid "Tunnel logs"
 msgstr "日志"
 
-msgid "Tunnel upgrade"
-msgstr "升级"
+msgid "Tunnel update"
+msgstr "更新"

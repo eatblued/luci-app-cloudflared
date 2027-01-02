@@ -22,11 +22,16 @@ const template = `<style>
 @media(max-width:600px){#view .cf-entry{grid-template-columns:44px max-content minmax(0,1fr);gap:2px 9px}#view .cf-entry span{grid-column:1/-1}#view #cf-search{width:100%}}
 #view button.log-back{background:none;border:none;padding:0 4px;margin-left:6px;min-height:0;height:auto;min-width:0;font-size:12px;color:var(--primary,#9676ed);box-shadow:none}
 #view button.log-back[hidden]{display:none}
+@media(max-width:400px){
+ #view .cf-edit .row.cf-log-row:not(.cf-filter){gap:4px;flex-wrap:nowrap}
+ #view .cf-edit .cf-log-row .flex{gap:5px;font-size:13px}
+ #view .cf-edit .cf-log-row h2{gap:4px;font-size:14px;white-space:nowrap}
+}
 </style>
 <div class="panel">
 <div class="row cf-log-row"><h2><i data-i="log"></i>运行日志</h2>
 <div class="flex"><label class="flex">自动刷新<input class="sw" type="checkbox" id="cf-autoLog" checked></label>
-<button type="button" id="cf-refreshLog"><i data-i="refresh"></i>刷新</button></div></div>
+<button type="button" id="cf-refreshLog" aria-label="刷新" title="刷新"><i data-i="refresh"></i><span>刷新</span></button></div></div>
 <div class="row cf-log-row cf-filter"><div class="seg" id="cf-level" role="group" aria-label="筛选日志"></div>
 <input id="cf-search" type="search" aria-label="搜索运行日志" placeholder="搜索日志"></div>
 <div id="cf-feedback" role="status"></div>

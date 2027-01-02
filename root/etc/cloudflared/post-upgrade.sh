@@ -9,7 +9,7 @@ LOG=/tmp/cloudflared-restore.log
 (
 	echo "=== $(date) cloudflared restore start ==="
 	if [ ! -x /usr/sbin/cloudflared-update ]; then
-		echo 'ERROR: cloudflared-update is missing. Reinstall luci-app-cloudflared, then open LuCI -> 升级.'
+		echo 'ERROR: cloudflared-update is missing. Reinstall luci-app-cloudflared, then open LuCI -> 更新.'
 		logger -t cloudflared-restore -p user.err 'helper missing, reinstall luci-app-cloudflared'
 		exit 1
 	fi
